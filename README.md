@@ -8,6 +8,10 @@
 
 [下载项目 ZIP](https://github.com/Nicodemus-Lau/self_game/archive/refs/heads/main.zip) · [查看开课与共创指南](./开课与共创指南.md) · [阅读箱子与武器源码](./rules/loot.py)
 
+**课件与共创资料**
+
+[在线查看授课课件（PDF）](./局域网擂台_学生共创项目授课课件.pdf) · [下载授课 PPTX](https://github.com/Nicodemus-Lau/self_game/raw/refs/heads/main/%E5%B1%80%E5%9F%9F%E7%BD%91%E6%93%82%E5%8F%B0_%E5%AD%A6%E7%94%9F%E5%85%B1%E5%88%9B%E9%A1%B9%E7%9B%AE%E6%8E%88%E8%AF%BE%E8%AF%BE%E4%BB%B6.pptx) · [查看美术与代码规范](./局域网擂台_学生共创美术与代码规范.md)
+
 ![局域网擂台游戏内地图素材](./assets/arena.jpg)
 
 ## 开一局
