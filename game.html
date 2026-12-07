@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101a2a">
+<title>局域网擂台</title>
+<link rel="stylesheet" href="/style.css">
+<script type="module" src="/game.js"></script>
+</head>
+<body>
+<header class="hud">
+  <div class="nameplate"><h1>局域网擂台</h1><p id="stage-name">等待连接</p></div>
+  <div class="room-count"><span>同场在线</span><strong id="count">—</strong></div>
+  <div class="timer"><span id="timer-caption">本轮剩余</span><strong id="clock">—</strong></div>
+  <div class="ranking"><span id="rank-caption">本轮积分前三</span><ol id="ranking"></ol></div>
+</header>
+<main>
+  <section id="field" class="field" aria-label="同场擂台">
+    <canvas id="world" width="1600" height="806" aria-label="俯视擂台，角色、血条与近身对战"></canvas>
+    <div id="message" class="field-message" hidden><strong id="message-title"></strong><span id="message-detail"></span></div>
+  </section>
+  <section id="welcome" class="welcome" hidden aria-labelledby="welcome-title">
+    <form id="join-form" class="entry">
+      <h2 id="welcome-title">登录局域网擂台</h2>
+      <p class="quiet">选择小组、角色并填写昵称。上场后按 WASD 移动、J 攻击、K 闪避。</p>
+      <fieldset id="roles"><legend>选择角色</legend><div id="role-list" class="role-list"></div></fieldset>
+      <div class="join-row"><label for="team" class="sr">选择小组</label><select id="team" required><option value="">选小组</option></select><label for="alias" class="sr">昵称</label><input id="alias" placeholder="昵称，最多 9 个字" maxlength="9" autocomplete="off" required><button class="accent" id="join">加入</button></div>
+      <p id="join-error" class="notice" role="status"></p>
+      <a href="/screen">只观战</a>
+    </form>
+  </section>
+  <section id="player-controls" class="player-controls" hidden aria-label="玩家操作">
+    <strong id="you">你的角色</strong>
+    <div class="keyboard" aria-label="键盘操作">
+      <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 移动</span>
+      <span><kbd>J</kbd> 攻击</span><span><kbd>K</kbd> 闪避</span>
+      <p id="control-state" class="quiet"></p>
+    </div>
+    <button type="button" id="leave" class="plain">退出房间</button>
+  </section>
+  <p id="connection" class="connection" role="status" hidden></p>
+  <section id="teacher-panel" class="teacher-panel" aria-labelledby="lesson-title" hidden>
+    <div class="teacher-head">
+      <h2 id="lesson-title">教师台</h2>
+      <div class="top-actions"><a href="/" target="_blank" rel="noopener">打开玩家页</a><a href="/screen" target="_blank" rel="noopener">打开观战页</a><button type="button" id="fullscreen">全屏观战</button></div>
+    </div>
+    <div class="teacher-grid">
+      <div class="room-panel">
+        <h3>学生电脑登录地址</h3><p class="quiet">学生电脑连接同一个课堂路由器，用浏览器打开这个地址。</p>
+        <div id="invite" hidden><label class="sr" for="lan-address">选择局域网地址</label><select id="lan-address"></select><label class="sr" for="join-address">学生电脑登录地址</label><input id="join-address" readonly><button type="button" id="copy-address">复制地址</button></div>
+        <p class="quiet" id="invite-note"></p>
+      </div>
+      <div class="lesson-panel">
+        <h3>教学阶段</h3>
+        <div class="mode-row">
+          <button type="button" data-mode="join">进退房间</button>
+          <button type="button" data-mode="move">同步移动</button>
+          <button type="button" data-mode="combat">命中练习</button>
+          <button type="button" data-mode="match" class="accent">开始 90 秒对战</button>
+        </div>
+        <p id="mode-help" class="quiet"></p>
+        <h3>真实请求与事件</h3>
+        <div class="mode-row">
+          <button type="button" id="probe">请求房间状态</button>
+          <button type="button" id="probe-404">演示 404</button>
+          <button type="button" id="clear">清空记录</button>
+          <label class="toggle"><input id="names" type="checkbox"> 显示场上昵称</label>
+        </div>
+        <p id="http-log" class="mono"></p>
+        <ol id="events" class="events" aria-label="服务端最近事件"></ol>
+      </div>
+    </div>
+  </section>
+</main>
+</body>
+</html>
