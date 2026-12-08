@@ -46,4 +46,13 @@ body.clean .teacher-panel{display:none}body.clean .field{height:calc(100svh - 88
   body.playing .touch{display:flex}
   .keyboard>span{display:none}
 }
+@media(hover:none) and (pointer:coarse) and (orientation:landscape){
+  .field-message{top:10px;bottom:auto;width:min(520px,72%)}
+  .touch{bottom:8px;padding:0 10px}
+  .touch-stick{width:104px;height:104px}
+  .touch-stick::after{inset:23px}
+  #touch-knob{width:44px;height:44px;margin:-22px 0 0 -22px}
+  .touch-key{width:66px;height:66px;font-size:15px}
+  .touch-buttons{gap:10px}
+}
 @media(max-width:640px){.hud{height:68px;grid-template-columns:1.1fr .55fr .65fr;gap:9px;padding:6px 9px}.hud .ranking{display:none}.nameplate{padding-left:7px}.nameplate p,.hud span{font-size:12px}.room-count strong{font-size:19px}.timer strong{font-size:25px}.field{height:58svh}.welcome{top:10px}.entry{padding:12px}.role-list{gap:5px}.role{grid-template-columns:22px minmax(0,1fr);padding:4px}.role img{width:22px;height:34px}.role b{font-size:14px}.role span span{font-size:11px}body.playing .field{height:min(calc(100svh - 185px),50.375vw);min-height:150px}.player-controls{grid-template-columns:1fr auto}.keyboard{grid-row:2;grid-column:1/-1}body.clean .field{height:calc(100svh - 68px)}}
