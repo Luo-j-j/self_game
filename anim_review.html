@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>动画审核台 · 梁小岚垂直切片</title>
+<style>
+  body{margin:0;background:#131a25;color:#e7eef7;font:14px/1.6 "Microsoft YaHei",sans-serif}
+  .wrap{max-width:1080px;margin:0 auto;padding:22px}
+  h1{font-size:20px;font-weight:500;margin:0 0 4px}
+  .sub{color:#8aa0b8;font-size:12px;margin-bottom:18px}
+  .stage{display:flex;gap:24px;flex-wrap:wrap}
+  canvas{background:#1b2433;border:1px solid #33405a;border-radius:10px;image-rendering:pixelated}
+  #view{width:288px;height:384px}
+  .panel{flex:1;min-width:260px}
+  .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+  button{background:#22334a;color:#e7eef7;border:1px solid #3a5673;border-radius:8px;padding:7px 14px;cursor:pointer;font-size:13px}
+  button:hover{background:#2c4159}
+  button.on{background:#c8412b;border-color:#e0654a}
+  label{color:#8aa0b8;font-size:13px}
+  .info{background:#1b2433;border:1px solid #33405a;border-radius:10px;padding:14px 16px;margin-top:8px}
+  .info b{color:#8cccf7;font-weight:500}
+  .strip{margin-top:22px}
+  .strip img{width:100%;border:1px solid #33405a;border-radius:10px;image-rendering:pixelated;background:#1b2433}
+  .check{list-style:none;padding:0;margin:10px 0 0;font-size:13px}
+  .check li{padding:5px 0;border-bottom:1px dashed #2a3a52;color:#c6d4e4}
+  .check li::before{content:"☐ ";color:#8cccf7}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>动画审核台 · 六角色逐帧</h1>
+  <div class="sub">逐帧步进 / 慢放 / onion skin / 剪影模式 / 导出。帧素材以原图精灵像素为基底。</div>
+  <div class="stage">
+    <canvas id="view" width="48" height="64"></canvas>
+    <div class="panel">
+      <div class="row">
+        <label>动作</label>
+        <button id="act-attack" class="on">攻击（12 帧）</button>
+        <button id="act-move">移动（8 帧）</button>
+      </div>
+      <div class="row">
+        <button id="play">播放</button>
+        <button id="prev">上一帧</button>
+        <button id="next">下一帧</button>
+      </div>
+      <div class="row">
+        <label>速度</label>
+        <button data-speed="1" class="on">1×</button>
+        <button data-speed="0.5">0.5×</button>
+        <button data-speed="0.25">0.25×</button>
+      </div>
+      <div class="row">
+        <button id="onion" class="on">onion skin</button>
+        <button id="sil">剪影模式</button>
+        <button id="export">导出本帧</button>
+      </div>
+      <div class="row">
+        <label>角色</label>
+        <select id="role" style="background:#142033;color:#dfe9f5;border:1px solid #3a5673;border-radius:6px;padding:4px 6px">
+          <option value="liang">梁小岚</option>
+          <option value="adi">阿迪</option>
+          <option value="jaden">杰登</option>
+          <option value="luna">露娜</option>
+          <option value="huomian">火面</option>
+          <option value="nalin">娜琳</option>
+        </select>
+      </div>
+      <div class="info">
+        帧号 <b id="fidx">0</b> / <b id="ftotal">12</b>
+        　归一化时间 <b id="ftime">0.00</b><br>
+        采样 <b>on twos（约 12fps 动画 / 60fps 渲染）</b><br>
+        资产 <b id="asset">assets/anim/liang/</b>（可被同名手绘 PNG 替换）
+      </div>
+    </div>
+  </div>
+
+  <div class="strip">
+    <h1 style="font-size:15px">审核清单（每套动画逐项打分）</h1>
+    <ul class="check">
+      <li>剪影填黑后不看颜色也能认出角色与动作</li>
+      <li>有明确 anticipation，预备段占总时长 15–25%</li>
+      <li>命中有 60–90ms hitstop，落空无顿帧</li>
+      <li>60fps 下无抖动、无部件接缝，squash&amp;stretch 体积守恒</li>
+      <li>头发/兵器/衣物有 1–2 帧延迟跟随与过冲回弹</li>
+      <li>命中与落空反馈一眼可区分，特效不遮挡对手读招</li>
+      <li>六角色风格统一，仅动作签名不同（六个角色均以原图像素驱动）</li>
+    </ul>
+  </div>
+
+  <div class="strip"><h1 style="font-size:15px">攻击接触表</h1><img id="sheet-a" src="/assets/anim/liang/attack_sheet.png" alt="攻击接触表"></div>
+  <div class="strip"><h1 style="font-size:15px">移动接触表</h1><img id="sheet-m" src="/assets/anim/liang/move_sheet.png" alt="移动接触表"></div>
+</div>
+<script>
+const COUNTS = {attack: 12, move: 8};
+const TIMES12 = [0, .06, .12, .22, .30, .38, .46, .54, .62, .72, .84, 1];
+const imgs = {attack: [], move: []};
+const cv = document.getElementById('view'), ctx = cv.getContext('2d');
+let role = 'liang';
+let action = 'attack', frame = 0, playing = false, speed = 1, onion = true, silhouette = false;
+const $ = id => document.getElementById(id);
+
+function loadRole(name) {
+  role = name;
+  for (const act of ['attack', 'move']) {
+    imgs[act] = [];
+    for (let i = 0; i < COUNTS[act]; i++) {
+      const im = new Image();
+      im.src = '/assets/anim/' + role + '/' + act + '/' + String(i).padStart(2, '0') + '.png';
+      imgs[act].push(im);
+    }
+  }
+  $('asset').textContent = 'assets/anim/' + role + '/';
+  $('sheet-a').src = '/assets/anim/' + role + '/attack_sheet.png';
+  $('sheet-m').src = '/assets/anim/' + role + '/move_sheet.png';
+  frame = 0;
+  render();
+}
+loadRole(role);
+
+function tinted(img, color) {
+  const t = document.createElement('canvas');
+  t.width = img.naturalWidth; t.height = img.naturalHeight;
+  const c = t.getContext('2d');
+  c.drawImage(img, 0, 0);
+  c.globalCompositeOperation = 'source-in';
+  c.fillStyle = color; c.fillRect(0, 0, t.width, t.height);
+  return t;
+}
+function draw(img, alpha, tint) {
+  if (!img || !img.complete || !img.naturalWidth) return;
+  ctx.globalAlpha = alpha;
+  const src = tint ? tinted(img, tint) : img;
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(src, 0, 0, cv.width, cv.height);
+  ctx.globalAlpha = 1;
+}
+function render() {
+  ctx.clearRect(0, 0, cv.width, cv.height);
+  const arr = imgs[action], n = arr.length;
+  if (onion) {
+    draw(arr[(frame - 1 + n) % n], .30, '#e0654a');  // 前一帧：暖色
+    draw(arr[(frame + 1) % n], .30, '#5b9dff');      // 后一帧：冷色
+  }
+  draw(arr[frame], 1, silhouette ? '#000000' : null);
+  $('fidx').textContent = frame;
+  $('ftotal').textContent = n;
+  $('ftime').textContent = action === 'attack' ? TIMES12[frame].toFixed(2) : (frame / n).toFixed(2);
+}
+function setAction(a) {
+  action = a; frame = 0;
+  $('act-attack').classList.toggle('on', a === 'attack');
+  $('act-move').classList.toggle('on', a === 'move');
+  render();
+}
+$('role').onchange = (e) => loadRole(e.target.value);
+$('act-attack').onclick = () => setAction('attack');
+$('act-move').onclick = () => setAction('move');
+$('prev').onclick = () => { frame = (frame - 1 + COUNTS[action]) % COUNTS[action]; render(); };
+$('next').onclick = () => { frame = (frame + 1) % COUNTS[action]; render(); };
+$('play').onclick = () => { playing = !playing; $('play').textContent = playing ? '暂停' : '播放'; };
+$('onion').onclick = () => { onion = !onion; $('onion').classList.toggle('on', onion); render(); };
+$('sil').onclick = () => { silhouette = !silhouette; $('sil').classList.toggle('on', silhouette); render(); };
+document.querySelectorAll('[data-speed]').forEach(b => b.onclick = () => {
+  speed = parseFloat(b.dataset.speed);
+  document.querySelectorAll('[data-speed]').forEach(x => x.classList.toggle('on', x === b));
+});
+$('export').onclick = () => {
+  const a = document.createElement('a');
+  a.download = role + '_' + action + '_' + String(frame).padStart(2, '0') + '.png';
+  a.href = imgs[action][frame].src; a.click();
+};
+let last = 0;
+function loop(now) {
+  if (playing && now - last >= (1000 / 12) / speed) {
+    last = now; frame = (frame + 1) % COUNTS[action]; render();
+  }
+  requestAnimationFrame(loop);
+}
+for (const act of ['attack', 'move']) Promise.all(imgs[act].map(im => im.decode().catch(() => {})));
+imgs.attack[0].onload = render;
+render();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

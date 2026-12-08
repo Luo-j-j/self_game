@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>实战预览 · 六角色普攻</title>
+<style>
+  html,body{margin:0;background:#131a25;color:#cfe0f5;font:13px/1.6 system-ui,"Microsoft YaHei"}
+  header{padding:10px 14px;border-bottom:1px solid #22303f;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+  h1{font-size:14px;margin:0;font-weight:600;letter-spacing:.04em}
+  button{background:#1c2836;color:#cfe0f5;border:1px solid #2d4054;border-radius:6px;padding:4px 10px;cursor:pointer;font-size:12px}
+  button:hover{background:#243549}
+  .hint{color:#7f93a8;font-size:12px}
+  canvas{display:block;margin:10px auto;background:#1b2129;border-radius:8px}
+  #err{color:#ef767a;padding:0 14px;min-height:18px;font-size:12px}
+</style>
+</head>
+<body>
+<header>
+  <h1>实战预览 · 与游戏相同的绘制路径（角色高 44px）</h1>
+  <button id="toggle">暂停</button>
+  <button id="step">下一帧</button>
+  <button id="fx">特效：开</button>
+  <span class="hint">六列依次为梁小岚/阿迪/杰登/露娜/火面/娜琳，攻击动作循环播放。</span>
+</header>
+<div id="err"></div>
+<canvas id="cv" width="820" height="210"></canvas>
+<script type="module">
+import {preloadStrips, drawStrip, drawAttack, drawImpact, STRIP_H, STRIP_COUNTS, EFFECT_NAMES} from './attack_frames.js';
+
+const ROLES = ['liang', 'adi', 'jaden', 'luna', 'huomian', 'nalin'];
+// 与 config.ROLES 的配色逐项一致，避免预览页自造颜色。
+const HUES = ['#62baff', '#ff8c79', '#ffd275', '#6ee0ae', '#c69cff', '#43dce8'];
+// 与 config.ROLE_STATS 的 range 一致，预览也按真实判定距离出光效
+const RANGES = [82, 74, 76, 98, 78, 92];
+const cv = document.getElementById('cv');
+const ctx = cv.getContext('2d');
+const err = document.getElementById('err');
+const H = 44;                       // 游戏内角色高度
+const CYCLE = 700;                  // 一次攻击循环 ms
+const colW = cv.width / ROLES.length;
+const groundY = 132;
+
+let playing = true, showFx = true, clock = 0, manual = -1, t0 = performance.now();
+// ?p=0.55 定格到某一相位，方便逐帧截图核对；?fx=0 关掉特效只看角色。
+const params = new URLSearchParams(location.search);
+if (params.has('p')) { manual = Math.max(0, Math.min(1, parseFloat(params.get('p')))); playing = false; }
+if (params.has('fx')) showFx = params.get('fx') !== '0';
+
+window.onerror = (msg) => { err.textContent = '脚本错误：' + msg; };
+
+document.getElementById('toggle').onclick = (e) => {
+  playing = !playing;
+  if (playing) t0 = performance.now() - clock;
+  e.target.textContent = playing ? '暂停' : '播放';
+};
+document.getElementById('step').onclick = () => {
+  playing = false;
+  document.getElementById('toggle').textContent = '播放';
+  const base = manual < 0 ? (clock % CYCLE) / CYCLE : manual;
+  manual = (base + 1 / STRIP_COUNTS.attack) % 1;
+};
+document.getElementById('fx').onclick = (e) => {
+  showFx = !showFx;
+  e.target.textContent = '特效：' + (showFx ? '开' : '关');
+};
+
+// 素材是异步加载的，没加载完就画只会得到空白帧——先等齐再开播。
+preloadStrips();
+const started = performance.now();
+function ready() {
+  const probe = new Image();
+  probe.src = '/assets/anim/liang/attack/05.png';
+  return (probe.complete && probe.naturalWidth > 0) || performance.now() - started > 4000;
+}
+
+function drawRole(role, i, phase) {
+  const hue = HUES[i];
+  const cx = colW * i + colW / 2;
+  ctx.save();
+  ctx.translate(cx, groundY);
+  ctx.fillStyle = '#080d16b3';
+  ctx.beginPath(); ctx.ellipse(0, 2, 22, 5, 0, 0, Math.PI * 2); ctx.fill();
+
+  // 角色本体：与 render.js 的 drawStrip 同一路径、同一缩放换算
+  if (!drawStrip(ctx, i, 'attack', phase, H)) {
+    ctx.fillStyle = '#ef767a';
+    ctx.fillRect(-6, -H, 12, H);
+  }
+
+  if (showFx && phase < .52) {
+    ctx.save();
+    ctx.translate(12, -16);                  // 落在身前，不横穿躯干
+    ctx.scale(.55, .55);                     // 与 render.js 的收敛系数一致
+    drawAttack(ctx, i, phase / .52, hue, true, RANGES[i]);
+    ctx.restore();
+  }
+  if (showFx && phase > .46 && phase < .74) {
+    ctx.save();
+    ctx.translate(20, -24);                  // 命中点：身前 20px、胸口高
+    ctx.scale(1.1, 1.1);
+    drawImpact(ctx, (phase - .46) / .28, hue, i);
+    ctx.restore();
+  }
+  ctx.restore();
+
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#63809b';
+  ctx.font = '11px system-ui';
+  ctx.fillText(role, cx, groundY + 28);
+  ctx.fillStyle = hue;
+  ctx.font = '10px ui-monospace,monospace';
+  ctx.fillText(EFFECT_NAMES[i], cx, groundY + 44);
+}
+
+function frame(now) {
+  if (playing) clock = now - t0;
+  const phase = manual >= 0 ? manual : (clock % CYCLE) / CYCLE;
+  ctx.clearRect(0, 0, cv.width, cv.height);
+  ctx.fillStyle = '#1b2129';
+  ctx.fillRect(0, 0, cv.width, cv.height);
+  ctx.strokeStyle = '#243040';
+  ctx.beginPath(); ctx.moveTo(0, groundY + 5); ctx.lineTo(cv.width, groundY + 5); ctx.stroke();
+
+  if (!ready()) {
+    ctx.fillStyle = '#7f93a8';
+    ctx.font = '12px system-ui';
+    ctx.textAlign = 'left';
+    ctx.fillText('正在载入动作帧…', 12, 24);
+    requestAnimationFrame(frame);
+    return;
+  }
+  ROLES.forEach((role, i) => drawRole(role, i, phase));
+
+  const idx = Math.min(STRIP_COUNTS.attack - 1, Math.floor(phase * STRIP_COUNTS.attack));
+  ctx.fillStyle = '#8ea7bd';
+  ctx.font = '11px ui-monospace,monospace';
+  ctx.textAlign = 'left';
+  ctx.fillText('phase ' + phase.toFixed(2) + '   frame ' + String(idx).padStart(2, '0')
+               + '   scale ' + (H / STRIP_H).toFixed(2), 10, 18);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

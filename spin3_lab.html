@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>露娜旋风踢 · 三圈分解</title>
+<style>
+  html,body{margin:0;background:#070d16;color:#cfe6ff;font:12px/1.4 "Microsoft YaHei",sans-serif}
+  #wrap{display:flex;flex-direction:column;align-items:center;padding:10px}
+  canvas{background:#0b1520;border-radius:6px}
+  table{margin-top:8px;border-collapse:collapse;font-size:12px}
+  th,td{padding:3px 12px;border-bottom:1px solid #1d2f42;text-align:center}
+  th{color:#9fc7e6}
+</style>
+</head>
+<body>
+<div id="wrap">
+  <canvas id="cv" width="1560" height="640"></canvas>
+  <table>
+    <thead><tr><th>圈</th><th>起手</th><th>寿命</th><th>转的角度</th><th>这一圈怎么落地</th></tr></thead>
+    <tbody>
+      <tr><td>第 1 圈</td><td>0.00s</td><td>0.40s</td><td>−360°</td><td>满半径判定，命中一次</td></tr>
+      <tr><td>第 2 圈</td><td>0.50s</td><td>0.40s</td><td>−360°</td><td>命中伤害 +15%（旋劲第 1 层）</td></tr>
+      <tr><td>第 3 圈</td><td>1.00s</td><td>0.40s</td><td>−360°</td><td>+30%，随后收势甩开 84px</td></tr>
+    </tbody>
+  </table>
+</div>
+<script type="module">
+// 画的就是线上那份 drawSpin，第三参传圈序，一次调用只转一整圈
+import { drawSpin, drawSpinBody, SPIN_SQUASH } from './attack_frames.js';
+
+const cfg = { radius: 132 };          // config.py SKILL_TUNING[3]["spin_radius"]
+const PHASES = [0, .25, .5, .75, .98];
+const ROWS = [1, 2, 3];
+const COLS = 5, CW = 286, CH = 196, TOP = 44;
+
+const ctx = document.getElementById('cv').getContext('2d');
+ctx.textAlign = 'center';
+
+function body() {
+  ctx.fillStyle = '#16283a';
+  ctx.beginPath(); ctx.ellipse(0, 0, 13, 4.5, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#6ee0ae';
+  ctx.fillRect(-6, -34, 12, 26);
+  ctx.beginPath(); ctx.arc(0, -40, 6, 0, Math.PI * 2); ctx.fill();
+  ctx.fillRect(-9, -8, 6, 8); ctx.fillRect(3, -8, 6, 8);
+}
+
+ctx.font = '700 13px "Microsoft YaHei",sans-serif';
+ROWS.forEach((whirl, ri) => {
+  const cy = TOP + ri * CH + CH / 2;
+  ctx.fillStyle = whirl === 3 ? '#ffd275' : '#9fc7e6';
+  ctx.fillText('第 ' + whirl + ' 圈', 62, cy - 6);
+  ctx.fillStyle = '#5f86a8';
+  ctx.font = '11px "Microsoft YaHei",sans-serif';
+  ctx.fillText('t=' + ((whirl - 1) * .5).toFixed(2) + 's', 62, cy + 12);
+  ctx.font = '700 13px "Microsoft YaHei",sans-serif';
+  PHASES.forEach((t, ci) => {
+    const cx = 130 + ci * CW + CW / 2;
+    ctx.save(); ctx.translate(cx, cy);
+    // 判定椭圆：橙色虚线就是真实 hit 范围，光效不许越过它
+    ctx.setLineDash([4, 4]); ctx.lineWidth = 1; ctx.strokeStyle = '#4f7ea8';
+    ctx.beginPath();
+    ctx.ellipse(0, 0, cfg.radius, cfg.radius * SPIN_SQUASH, 0, 0, Math.PI * 2);
+    ctx.stroke(); ctx.setLineDash([]);
+    ctx.save(); body(); ctx.restore();
+    // 身体上的刃光：这一圈转到 t 时已转过的圈数 = (whirl-1)+t
+    ctx.save(); drawSpinBody(ctx, 0, 0, whirl - 1 + t); ctx.restore();
+    ctx.save(); drawSpin(ctx, t, cfg.radius, whirl); ctx.restore();
+    ctx.fillStyle = '#cfe6ff'; ctx.font = '700 11px "Microsoft YaHei",sans-serif';
+    ctx.fillText('t = ' + t, 0, cfg.radius * SPIN_SQUASH + 22);
+    ctx.restore();
+    ctx.font = '700 13px "Microsoft YaHei",sans-serif';
+  });
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>擂台登录器</title>
+<link rel="stylesheet" href="/launcher.css">
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="brand"><span class="logo">擂</span><div><h1>局域网擂台</h1><p>登录器 · 一键开课</p></div></div>
+    <div id="net-pill" class="pill"><i></i><span>连接中</span></div>
+  </header>
+
+  <main>
+    <section class="card server-card">
+      <div class="card-head"><h2>擂台服务</h2><span id="server-badge" class="badge">检测中</span></div>
+      <p class="quiet">上课前先启动擂台，学生电脑才能连进来。下课后可一键关闭。</p>
+      <div class="server-actions">
+        <button id="btn-start" class="btn primary" disabled>启动擂台</button>
+        <button id="btn-stop" class="btn" disabled>关闭擂台</button>
+      </div>
+      <p id="server-msg" class="msg" role="status"></p>
+      <p class="quiet mono" id="server-uptime"></p>
+    </section>
+
+    <section class="card">
+      <div class="card-head"><h2>学生登录地址</h2><button id="btn-copy" class="btn tiny" disabled>复制</button></div>
+      <p class="quiet">学生电脑连同一个路由器，用浏览器打开下面的地址。</p>
+      <label class="field-label" for="address-select">选择网卡</label>
+      <select id="address-select" class="select" disabled></select>
+      <div class="address-box"><code id="address-text">—</code></div>
+      <p id="address-note" class="quiet">启动擂台后自动获取。</p>
+    </section>
+
+    <section class="card">
+      <div class="card-head"><h2>快速打开</h2></div>
+      <p class="quiet">在开房电脑上打开各页面，可直接投屏或分发链接。</p>
+      <div class="link-grid">
+        <button class="link-btn" data-target="teacher"><b>教师台</b><span>上课控制台</span></button>
+        <button class="link-btn" data-target="home"><b>决斗大厅</b><span>3v3 匹配 · 实时观战</span></button>
+      </div>
+      <label class="check"><input type="checkbox" id="use-lan"> 使用学生局域网地址打开（默认本机）</label>
+    </section>
+
+  </main>
+
+  <footer class="foot">局域网擂台 · 登录器 · 账号请到决斗大厅注册登录</footer>
+</div>
+<script src="/launcher.js"></script>
+</body>
+</html>

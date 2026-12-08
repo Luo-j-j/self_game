@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>普攻光效候选</title>
+<style>
+  html,body{margin:0;background:#080e18;color:#d3e4f7;font:12px/1.5 "Microsoft YaHei",system-ui}
+  canvas{display:block;margin:6px auto}
+  #err{color:#ff8b8b;padding:0 12px}
+</style>
+</head>
+<body>
+<div id="err"></div>
+<canvas id="cv"></canvas>
+<script type="module">
+import {CANDIDATES} from './atk_cand.js';
+import {drawAttack, preloadStrips, drawStrip, EFFECT_NAMES, EFFECT_REACH} from './attack_frames.js';
+
+const NAMES = ['梁小岚', '阿迪', '杰登', '露娜', '火面', '娜琳'];
+const HUES  = ['#62baff', '#ff8c79', '#ffd275', '#6ee0ae', '#c69cff', '#43dce8'];
+const RANGES = [82, 74, 76, 98, 78, 92];
+const role = Math.max(0, Math.min(5, parseInt(new URLSearchParams(location.search).get('role') ?? '0', 10) || 0));
+const rows = [{key: '现用', name: EFFECT_NAMES[role], note: '当前线上画法，作为对照基线'}, ...(CANDIDATES[role] || [])];
+
+const LW = 178, CW = 236, CH = 136, HEAD = 36;
+const OX = 56, GY = 106;                    // 人物脚底在格内的位置
+const FRAMES = [
+  {pose: .06, t: .12, label: '起手'}, {pose: .13, t: .26, label: '出招'},
+  {pose: .20, t: .42, label: '峰值'}, {pose: .27, t: .60, label: '收势'},
+  {pose: .34, t: .82, label: '余韵'},
+];
+const cv = document.getElementById('cv');
+const ctx = cv.getContext('2d');
+cv.width = LW + CW * FRAMES.length;
+cv.height = HEAD + CH * rows.length;
+window.onerror = (m) => { document.getElementById('err').textContent = '脚本错误：' + m; };
+
+// 用记录型 alpha 扫描量"设计尺寸最远端"，再按真实 range 缩放——
+// 与 /atk_lab 同一套量法，候选图的比例才和实战一致。
+const probe = document.createElement('canvas');
+probe.width = 420; probe.height = 240;
+const pctx = probe.getContext('2d');
+function measure(fn) {
+  let best = 0;
+  for (let step = 0; step <= 20; step++) {
+    pctx.clearRect(0, 0, probe.width, probe.height);
+    pctx.save(); pctx.translate(40, 130);
+    fn(pctx, step / 20, '#ffffff');
+    pctx.restore();
+    const d = pctx.getImageData(0, 0, probe.width, probe.height).data;
+    for (let x = probe.width - 1; x > 40; x--) {
+      let n = 0;
+      for (let y = 0; y < probe.height; y++) if (d[(y * probe.width + x) * 4 + 3] > 70) n++;
+      if (n >= 3) { best = Math.max(best, x - 40); break; }
+    }
+  }
+  return best;
+}
+function silhouette() {
+  ctx.save();
+  ctx.fillStyle = 'rgba(150,175,205,.22)';
+  ctx.strokeStyle = 'rgba(160,190,220,.35)';
+  ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.ellipse(0, -37, 6, 6.5, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.roundRect(-9, -30, 18, 30, 6); ctx.fill(); ctx.stroke();
+  ctx.restore();
+}
+
+function cell(v, scale, phase, t, x, y) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.fillStyle = '#0c1521';
+  ctx.fillRect(0, 0, CW, CH);
+  // 地面线：候选笔画一律不许越过它
+  ctx.strokeStyle = '#23374d'; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(0, GY + 2); ctx.lineTo(CW, GY + 2); ctx.stroke();
+  ctx.save();
+  ctx.translate(OX, GY);
+  ctx.fillStyle = 'rgba(4,9,16,.6)';
+  ctx.beginPath(); ctx.ellipse(0, 2, 20, 4.5, 0, 0, Math.PI * 2); ctx.fill();
+  if (!drawStrip(ctx, role, 'attack', phase, 44)) silhouette();
+  ctx.restore();
+  // 真实判定距离：光效最远端必须落在这条虚线上
+  const lineX = OX + 12 + RANGES[role];
+  ctx.save();
+  ctx.strokeStyle = '#ff9c5c'; ctx.setLineDash([4, 4]); ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(lineX, GY - 60); ctx.lineTo(lineX, GY + 4); ctx.stroke();
+  ctx.restore();
+  ctx.save();
+  ctx.translate(OX + 12, GY - 15);
+  if (v) { ctx.scale(scale, scale); v.draw(ctx, t, HUES[role]); }
+  else drawAttack(ctx, role, t, HUES[role], true, RANGES[role]);
+  ctx.restore();
+  ctx.restore();
+}
+
+function paint() {
+  ctx.fillStyle = '#080e18';
+  ctx.fillRect(0, 0, cv.width, cv.height);
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#e8f3ff'; ctx.font = '700 15px "Microsoft YaHei"';
+  ctx.fillText(`${role} ${NAMES[role]} · 普攻光效候选`, 12, 23);
+  ctx.fillStyle = HUES[role]; ctx.font = '11px ui-monospace,monospace';
+  ctx.fillText(`range ${RANGES[role]}px  虚线=判定距离  1:1 与游戏同比例`, 250, 23);
+  ctx.fillStyle = '#6b8aa8'; ctx.font = '10px "Microsoft YaHei"';
+  FRAMES.forEach((f, c) => ctx.fillText(f.label + `  t=${f.t.toFixed(2)}`, LW + c * CW + 8, 23));
+
+  const measures = rows.map((r) => r.draw ? measure((c, t) => r.draw(c, t, '#ffffff')) : EFFECT_REACH[role]);
+  rows.forEach((r, i) => {
+    const y = HEAD + i * CH;
+    ctx.fillStyle = i % 2 ? '#0b1320' : '#0e1826';
+    ctx.fillRect(0, y, cv.width, CH);
+    ctx.strokeStyle = '#1c2b3d';
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(cv.width, y); ctx.stroke();
+    const m = measures[i];
+    const s = Math.max(.45, Math.min(1.8, RANGES[role] / m));
+    ctx.fillStyle = r.key === '现用' ? '#8fa8c0' : HUES[role];
+    ctx.font = '700 15px "Microsoft YaHei"';
+    ctx.fillText(`${r.key}  ${r.name}`, 10, y + 30);
+    ctx.fillStyle = '#7e98b2'; ctx.font = '11px "Microsoft YaHei"';
+    wrap(r.note, 10, y + 50, 168, 15);
+    ctx.fillStyle = '#5f7a94'; ctx.font = '10px ui-monospace,monospace';
+    ctx.fillText(`末端 ${m}px`, 10, y + 90);
+    ctx.fillText(r.key === '现用' ? '现用基准' : `缩放 ${s.toFixed(2)} → ${RANGES[role]}px`, 10, y + 106);
+    FRAMES.forEach((f, c) => cell(r.draw ? r : null, s, f.pose, f.t, LW + c * CW, y));
+  });
+  document.title = 'READY ' + NAMES[role];
+}
+function wrap(text, x, y, maxW, lh) {
+  let line = '', yy = y;
+  for (const ch of text) {
+    if (ctx.measureText(line + ch).width > maxW) { ctx.fillText(line, x, yy); line = ch; yy += lh; }
+    else line += ch;
+  }
+  if (line) ctx.fillText(line, x, yy);
+}
+
+preloadStrips();
+const im = new Image();
+im.src = `/assets/anim/${['liang','adi','jaden','luna','huomian','nalin'][role]}/attack/05.png`;
+const started = performance.now();
+function boot() {
+  if (!(im.complete && im.naturalWidth > 0) && performance.now() - started < 8000) {
+    requestAnimationFrame(boot); return;
+  }
+  paint();
+}
+boot();
+</script>
+</body>
+</html>

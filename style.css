@@ -21,6 +21,13 @@ canvas{width:100%;height:100%;display:block}.field-message{position:absolute;bot
 .role:has(input:checked){border-color:var(--role-color);box-shadow:inset 0 0 0 1px var(--role-color)}
 .role:has(input:focus-visible){outline:2px solid var(--amber);outline-offset:2px}
 .role img{width:34px;height:44px;object-fit:contain;image-rendering:pixelated}.role b,.role span span{display:block;line-height:1.2}.role b{white-space:nowrap}.role span span{font-size:13px;color:var(--quiet);margin-top:3px}
+.role small{display:block;font-size:11px;color:var(--role-color);margin-top:2px;opacity:.9}
+.skill-meter{display:flex;align-items:center;gap:6px;font-size:12px;white-space:nowrap}
+.energy-track{width:90px;height:7px;border-radius:4px;background:#1c2b40;border:1px solid #506480;overflow:hidden}
+.energy-track i{display:block;height:100%;width:0;background:var(--cyan);transition:width .15s}
+.energy-track i.ready{background:var(--amber)}
+.skill-log{border-left:3px solid var(--amber);background:#2a2418;color:#ffe6b0}
+.loot-log{border-left:3px solid #4fd6a0;background:#152a27;color:#c9f5e3}
 .join-row{display:flex;gap:8px}.join-row input{width:100%;min-width:0}.join-row button{white-space:nowrap}
 .notice{color:#ffb984;min-height:1.4em;margin-top:5px}.entry a{font-size:14px}
 .player-controls{padding:9px clamp(10px,3.5vw,36px);display:grid;grid-template-columns:auto 1fr auto;gap:clamp(8px,2vw,28px);align-items:center;border-top:1px solid var(--line);background:#111b2c}
@@ -34,25 +41,96 @@ body.playing .field{height:min(calc(100svh - 160px),50.375vw)}
 [hidden]{display:none!important}
 body.clean .teacher-panel{display:none}body.clean .field{height:calc(100svh - 88px)}
 @media(max-width:850px){.hud{grid-template-columns:1.2fr .64fr .6fr 1.2fr}.hud .ranking ol{grid-template-columns:minmax(0,1fr)}.ranking .rank:nth-child(n+2){display:none}.teacher-grid{grid-template-columns:1fr}}
-.touch{display:none;position:absolute;left:0;right:0;bottom:12px;z-index:5;align-items:flex-end;justify-content:space-between;padding:0 16px;pointer-events:none}
-.touch-stick{position:relative;width:118px;height:118px;border-radius:50%;border:2px solid #6d8ab0aa;background:#0d1726a6;touch-action:none;pointer-events:auto;box-shadow:inset 0 0 18px #00000066}
-.touch-stick::after{content:"";position:absolute;inset:26px;border-radius:50%;border:1px dashed #7d93b366}
-#touch-knob{position:absolute;left:50%;top:50%;width:48px;height:48px;margin:-24px 0 0 -24px;border-radius:50%;background:#8cccf7d9;box-shadow:0 0 16px #62baff99}
-.touch-buttons{display:flex;gap:14px;pointer-events:none}
-.touch-key{pointer-events:auto;width:76px;height:76px;border-radius:50%;border:1px solid #6d8ab0;background:#173050d9;color:#e9f6ff;font:700 16px/1 "Microsoft YaHei",sans-serif;touch-action:manipulation;-webkit-user-select:none;user-select:none;box-shadow:0 2px 10px #00000066}
-.touch-key:active{transform:scale(.94);background:#22456d}
-.touch-key.accent{background:#2b6f8fd9;border-color:#65aaba}
-@media(hover:none) and (pointer:coarse){
-  body.playing .touch{display:flex}
-  .keyboard>span{display:none}
-}
-@media(hover:none) and (pointer:coarse) and (orientation:landscape){
-  .field-message{top:10px;bottom:auto;width:min(520px,72%)}
-  .touch{bottom:8px;padding:0 10px}
-  .touch-stick{width:104px;height:104px}
-  .touch-stick::after{inset:23px}
-  #touch-knob{width:44px;height:44px;margin:-22px 0 0 -22px}
-  .touch-key{width:66px;height:66px;font-size:15px}
-  .touch-buttons{gap:10px}
-}
 @media(max-width:640px){.hud{height:68px;grid-template-columns:1.1fr .55fr .65fr;gap:9px;padding:6px 9px}.hud .ranking{display:none}.nameplate{padding-left:7px}.nameplate p,.hud span{font-size:12px}.room-count strong{font-size:19px}.timer strong{font-size:25px}.field{height:58svh}.welcome{top:10px}.entry{padding:12px}.role-list{gap:5px}.role{grid-template-columns:22px minmax(0,1fr);padding:4px}.role img{width:22px;height:34px}.role b{font-size:14px}.role span span{font-size:11px}body.playing .field{height:min(calc(100svh - 185px),50.375vw);min-height:150px}.player-controls{grid-template-columns:1fr auto}.keyboard{grid-row:2;grid-column:1/-1}body.clean .field{height:calc(100svh - 68px)}}
+
+/* 训练场 */
+.training-panel{margin:10px 0 14px;padding:12px;background:#111c2e;border:1px solid #3c5a78;border-radius:8px}
+.training-panel h3{margin-bottom:9px;color:var(--cyan)}
+.train-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(235px,1fr));gap:10px}
+.train-block{padding:10px;background:var(--panel);border:1px solid var(--line);border-radius:6px}
+.train-block h4{font-size:14px;margin:0 0 7px;color:#d8e6f7}
+.train-block label{display:flex;align-items:center;gap:6px;font-size:13px;margin-bottom:6px}
+.train-block label>select,.train-block label>input[type=number],.train-block label>input[type=text]{flex:1;min-width:0;padding:4px 6px;font-size:13px}
+.train-actions{display:flex;gap:8px;flex-wrap:wrap}
+.train-actions button{flex:1;min-width:112px;margin-top:5px;width:auto;white-space:nowrap;padding-left:6px;padding-right:6px}
+.train-block .mono{margin:6px 0 0;min-height:18px;color:var(--amber);font-size:12px}
+.train-block .quiet{margin:4px 0 0;font-size:12px;line-height:1.45}
+.train-block label>input[type=range]{flex:1;min-width:60px;accent-color:var(--cyan)}
+.train-block output{min-width:34px;text-align:right;font:700 12px "Microsoft YaHei",sans-serif;color:var(--amber)}
+.train-block .toggle{margin:0}
+.train-block button{margin-top:5px;width:100%}
+.train-stats{width:100%;border-collapse:collapse;font-size:13px}
+.train-stats th,.train-stats td{padding:3px 5px;text-align:left;border-bottom:1px solid var(--line)}
+.train-stats th{color:var(--quiet);font-weight:600}
+#train-status{margin-top:8px;min-height:1.4em}
+.train-hud{display:flex;gap:12px;font-size:13px;color:var(--quiet)}
+.train-hud b{color:var(--amber);font-size:15px}
+@media(max-width:640px){.train-grid{grid-template-columns:1fr}}
+/* 教师台：账号管理与角色数据 */
+.admin-panel{grid-column:1/-1;padding:14px;background:linear-gradient(180deg,#182232f2,#111a28f5);border:1px solid #3a5673;border-top:2px solid var(--lava);border-radius:8px;box-shadow:0 14px 34px #0009,inset 0 0 24px rgba(120,232,241,.05)}
+.admin-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:9px}
+.admin-head h3{margin:0;color:var(--cyan)}
+.admin-tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.admin-tools input[type=search]{min-width:190px}
+.admin-table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:7px;background:#0e1728}
+.admin-table{width:100%;border-collapse:collapse;font-size:13px;min-width:640px}
+.admin-table th,.admin-table td{padding:7px 9px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
+.admin-table th{color:var(--quiet);font-weight:600;background:#142034}
+.admin-table tbody tr:last-child td{border-bottom:0}
+.admin-table tbody tr:hover{background:#17263d}
+.admin-table .on{color:#7fe0a0}.admin-table .off{color:var(--quiet)}
+.admin-table .row-actions{display:flex;gap:6px}
+.admin-table .row-actions button{padding:4px 8px;font-size:12px}
+.admin-table .danger{border-color:#a44;color:#ffb3a7}
+.role-table input{width:78px;padding:4px 6px;font-size:13px}
+.role-table td:first-child b{color:var(--cyan)}
+.history-view{margin-top:10px}
+@media(max-width:850px){.admin-tools{width:100%}.admin-tools input[type=search]{flex:1;min-width:0}}
+/* 3v3 决斗 */
+.duel-pick{padding:17px;background:#111d31f5;border:1px solid #51668a;border-radius:12px;box-shadow:0 16px 36px #080b14b0}
+.duel-pick h2{font-size:22px;margin-bottom:4px}
+.duel-pick .role-list{margin:14px 0}
+.duel-pick .role{cursor:pointer}
+.duel-pick .role.on{outline:2px solid var(--cyan);outline-offset:2px}
+.duel-pick-actions{display:flex;align-items:center;gap:16px;margin-top:8px}
+.duel-pick-actions .accent{padding:11px 26px;border:0;border-radius:10px;background:linear-gradient(135deg,var(--cyan),#2b6cb0);color:#07131e;font-weight:800;cursor:pointer;font-size:15px}
+.duel-pick-actions .accent:disabled{opacity:.4;cursor:not-allowed}
+.duel-countdown{font-size:22px;font-weight:800;color:var(--amber);font-variant-numeric:tabular-nums}
+.duel-hud{display:flex;align-items:center;gap:14px;padding:7px 12px;border:1px solid var(--line);border-radius:10px;background:#ffffff08;font-size:13px}
+.duel-hud>span{white-space:nowrap}
+.duel-score{font-size:16px;font-weight:800}
+.duel-score b{font-size:19px}
+.duel-score b#duel-red{color:#ff6b6b}
+.duel-score b#duel-blue{color:#5b9dff}
+.duel-score em{font-style:normal;color:var(--quiet);font-size:12px}
+
+/* ===== 竞技场统一皮肤：深灰石砖 + 熔岩 + 青水晶 ===== */
+:root{--lava:#ff7a3d;--lava-hot:#ffb454;--crystal:#78e8f1;--crystal-deep:#2b6cb0}
+html{min-height:100%}
+body:not(.playing){min-height:100vh;background:linear-gradient(rgba(0,0,0,.22) 2px,transparent 2px) 0 0/48px 24px,linear-gradient(90deg,rgba(0,0,0,.22) 2px,transparent 2px) 0 0/48px 24px,radial-gradient(circle at 3% 5%,rgba(120,232,241,.16),transparent 14%),radial-gradient(circle at 97% 5%,rgba(120,232,241,.16),transparent 14%),radial-gradient(circle at 3% 95%,rgba(120,232,241,.16),transparent 14%),radial-gradient(circle at 97% 95%,rgba(120,232,241,.16),transparent 14%),radial-gradient(ellipse at 50% 0%,rgba(255,110,50,.20),transparent 42%),radial-gradient(ellipse at 50% 100%,rgba(255,110,50,.20),transparent 42%),linear-gradient(180deg,#202632,#171c25);background-attachment:fixed}
+body:not(.playing)::before,body:not(.playing)::after{content:'';position:fixed;inset:0;pointer-events:none}
+body:not(.playing)::before{z-index:60;border-top:3px solid rgba(255,140,70,.5);border-bottom:3px solid rgba(255,140,70,.5);box-shadow:inset 0 0 26px rgba(255,105,45,.18),inset 0 0 80px rgba(255,90,35,.10)}
+body:not(.playing)::after{z-index:61;background:radial-gradient(circle at 24px 24px,rgba(120,232,241,.95) 0 3px,rgba(120,232,241,.22) 5px,transparent 13px),radial-gradient(circle at calc(100% - 24px) 24px,rgba(120,232,241,.95) 0 3px,rgba(120,232,241,.22) 5px,transparent 13px),radial-gradient(circle at 24px calc(100% - 24px),rgba(120,232,241,.95) 0 3px,rgba(120,232,241,.22) 5px,transparent 13px),radial-gradient(circle at calc(100% - 24px) calc(100% - 24px),rgba(120,232,241,.95) 0 3px,rgba(120,232,241,.22) 5px,transparent 13px)}
+.hud{border-bottom:2px solid var(--lava);background:linear-gradient(180deg,#1d2b40,#101827)}
+.entry,.duel-pick,.room-panel,.lesson-panel,.training-panel,.teacher-panel>main{background:linear-gradient(180deg,#182232f2,#111a28f5);border:1px solid #3a5673;border-top:2px solid var(--lava);box-shadow:0 14px 34px #0009,inset 0 0 24px rgba(120,232,241,.05)}
+button.accent,.duel-pick-actions .accent{background:linear-gradient(135deg,var(--cyan),#2b6cb0);border-color:transparent;box-shadow:0 0 16px rgba(120,232,241,.35)}
+button.accent:hover:not(:disabled),.duel-pick-actions .accent:hover:not(:disabled){box-shadow:0 0 22px rgba(120,232,241,.55)}
+button:hover:not(:disabled){border-color:var(--cyan);box-shadow:0 0 10px rgba(120,232,241,.2)}
+input,select{background:#0d1726;border-color:#3a5673}
+
+/* 禁用按钮：灰底浅字，避免半透明把深色字压黑 */
+button:disabled,.btn:disabled{opacity:1;cursor:default;background:#2a3446;border-color:#465b78;color:#cbd8ea;box-shadow:none;filter:none}
+.btn.primary:disabled,button.accent:disabled{background:#2a3446;border-color:#465b78;color:#cbd8ea}
+
+/* ===== 页面内确认/输入浮层（替代浏览器原生 confirm/prompt） ===== */
+.dialog-modal{position:fixed;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;padding:20px}
+.dialog-modal[hidden]{display:none}
+.dialog-backdrop{position:absolute;inset:0;background:rgba(5,10,18,.78);backdrop-filter:blur(3px)}
+.dialog-card{position:relative;width:min(440px,100%);padding:20px 22px;border:1px solid var(--crystal);border-top:3px solid var(--lava);border-radius:10px;background:linear-gradient(180deg,#182232,#101827);box-shadow:0 24px 70px #000c,0 0 0 1px #78e8f11a,inset 0 0 30px rgba(120,232,241,.06)}
+.dialog-card h3{margin:0 0 10px;font-size:17px;color:#ffd9a8}
+.dialog-message{margin:0;color:#d8e6f7;font-size:14px;line-height:1.6}
+.dialog-input{width:100%;margin-top:14px;padding:9px 11px;font-size:14px}
+.dialog-error{margin:8px 0 0;color:#ff9e9e;font-size:12px}
+.dialog-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:18px}
+.dialog-actions button{min-width:88px;padding:7px 14px}
+.dialog-actions .accent.danger{background:linear-gradient(135deg,#ff8a5c,#b63b2b);box-shadow:0 0 16px rgba(255,110,50,.35)}

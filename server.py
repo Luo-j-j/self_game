@@ -1,6 +1,6 @@
 """启动局域网擂台，Python 3.11+，仅标准库。"""
 import argparse, errno, ipaddress, threading, time, webbrowser
-from room import Arena
+from hub import MultiArena
 from web import ArenaServer, detect_ipv4, handler_class
 from rules.features import make_features
 
@@ -15,19 +15,19 @@ def main():
     if not 1 <= args.port <= 65535:
         cli.error("端口须在 1 到 65535 之间。")
     addresses = [] if args.loopback else ([str(args.lan_ip)] if args.lan_ip else detect_ipv4())
-    arena, stopping = Arena(make_features(args.no_crates)), threading.Event()
+    hub, stopping = MultiArena(make_features(args.no_crates)), threading.Event()
 
     def simulate():
         last = time.monotonic()
         while not stopping.wait(.045):
             now = time.monotonic()
-            with arena.lock:
-                arena.step(now, min(.12, now-last))
+            with hub.lock:
+                hub.step(now, min(.12, now-last))
             last = now
 
     listen = "127.0.0.1" if args.loopback else "0.0.0.0"
     try:
-        handler = handler_class(arena, addresses)
+        handler = handler_class(hub, addresses)
         try:
             server = ArenaServer((listen,args.port),handler)
         except OSError as exc:

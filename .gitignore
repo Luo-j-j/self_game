@@ -1,0 +1,13 @@
+# 运行数据：含账号昵称、密码哈希（pass_hash/salt）与对局历史，禁止提交
+arena_accounts.json
+launcher_data.json
+role_stats.json
+
+# 本机运行时与缓存
+runtime/
+__pycache__/
+*.pyc
+
+# 临时文件
+*.log
+*.tmp

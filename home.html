@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0d1420">
+<title>擂台大厅 · 3v3 决斗</title>
+<link rel="stylesheet" href="/home.css">
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="brand"><span class="logo">擂</span><div><h1>擂台大厅</h1><p>3v3 决斗 · 好友组队 · 智能人机</p></div></div>
+    <div class="top-right">
+      <div id="account-pill" class="pill acct-pill"><i></i><span id="account-label">未登录</span></div>
+      <div id="net-pill" class="pill"><i></i><span>连接中</span></div>
+    </div>
+  </header>
+
+  <!-- 玩家账号中心（未登录时默认展开） -->
+  <section id="account-view" class="card">
+    <div class="card-head"><h2>玩家账号</h2><div class="acct-head-actions"><span id="account-badge" class="badge">未登录</span><button id="btn-acct-close" class="btn tiny" hidden>收起</button></div></div>
+
+    <div id="account-guest">
+      <p class="quiet">进入决斗大厅必须先登录账号。注册后获得唯一 UID，可加好友、看在线、记录战绩。</p>
+      <div class="enter-row">
+        <input id="acct-name" class="input" maxlength="16" placeholder="昵称（1–16 字符）">
+        <input id="acct-pass" class="input" type="password" placeholder="密码（至少 6 位）">
+      </div>
+      <div class="match-actions">
+        <button id="btn-acct-register" class="btn">注册账号</button>
+        <button id="btn-acct-login" class="btn primary">登录账号</button>
+      </div>
+    </div>
+
+    <div id="account-user" hidden>
+      <div class="acct-info">
+        <div class="acct-id-row">
+          <div><span class="field-label">我的 UID</span><code id="acct-uid">—</code></div>
+          <button id="btn-acct-logout" class="btn tiny">退出登录</button>
+        </div>
+        <p id="acct-stats" class="quiet"></p>
+      </div>
+      <div class="acct-tabs">
+        <button class="acct-tab on" data-tab="friends">好友列表</button>
+        <button class="acct-tab" data-tab="requests">好友申请 <span id="request-badge" class="tab-badge" hidden>0</span></button>
+        <button class="acct-tab" data-tab="history">对战记录</button>
+      </div>
+      <div id="acct-friends" class="acct-pane">
+        <div class="join-code-row">
+          <input id="friend-query" class="input" placeholder="输入昵称或 UID 查询">
+          <button id="btn-search-friend" class="btn">查询</button>
+        </div>
+        <div id="friend-result" class="friend-result" hidden></div>
+        <p class="quiet">查询并确认后才发送申请；对方同意后成为好友，双方都能看到申请状态。</p>
+        <ul id="friend-list" class="contact-list"></ul>
+      </div>
+      <div id="acct-requests" class="acct-pane" hidden>
+        <h4 class="request-subtitle">收到的申请</h4>
+        <ul id="request-list" class="contact-list"></ul>
+        <h4 class="request-subtitle">我发出的申请</h4>
+        <ul id="sent-list" class="contact-list"></ul>
+      </div>
+      <div id="acct-history" class="acct-pane" hidden>
+        <div id="history-summary" class="history-summary"></div>
+        <ul id="history-list" class="contact-list history-list"></ul>
+      </div>
+    </div>
+
+    <p id="acct-msg" class="msg" role="status"></p>
+  </section>
+
+  <!-- 进入大厅 -->
+  <section id="enter-view" class="card">
+    <div class="card-head"><h2>进入大厅</h2><span class="badge soft">7 回合 · 先胜 4 回合</span></div>
+    <p id="login-hint" class="msg" hidden>请先登录账号，才能开始匹配或创建房间。</p>
+    <p class="quiet">大厅名称固定为登录账号名；也可以创建自定义房间，一个人带人机开战。</p>
+    <div class="enter-row">
+      <input id="nick" class="input" maxlength="16" placeholder="请先登录账号" autocomplete="off" readonly title="大厅名称来自登录账号，不可修改">
+      <button id="btn-enter" class="btn">快速匹配</button>
+    </div>
+    <div class="enter-row room-entry">
+      <input id="room-code" class="input" maxlength="6" placeholder="好友的 6 位房间码" autocomplete="off">
+      <button id="btn-enter-room" class="btn">加入房间</button>
+    </div>
+    <button id="btn-create-room" class="btn primary wide">创建自定义房间（单人可玩）</button>
+    <button id="btn-toggle-account" class="btn wide acct-toggle" hidden>我的账号</button>
+    <button id="btn-open-spectator" class="btn wide">实时观战</button>
+    <p id="enter-msg" class="msg" role="status"></p>
+    <ul class="rules">
+      <li>自定义房间 6 席：邀请好友加入，空位可用智能人机补齐</li>
+      <li>房主可设置回合、复活、属性倍率与人机难度</li>
+      <li>红蓝各 3 人，每回合每人 1 次复活，复活与新回合保留技能能量</li>
+    </ul>
+  </section>
+
+  <!-- 快速匹配大厅 -->
+  <section id="lobby-view" class="card" hidden>
+    <div class="card-head"><h2>我的队伍</h2><span id="slot-badge" class="badge">0 / 3</span></div>
+    <p class="quiet">把邀请码发给好友，好友输入后进入同一队伍。</p>
+    <div class="code-box">
+      <span>邀请码</span>
+      <code id="squad-code">————</code>
+      <button id="btn-copy-code" class="btn tiny">复制</button>
+    </div>
+    <div class="join-code-row">
+      <input id="join-code" class="input" maxlength="6" placeholder="输入好友的邀请码" autocomplete="off">
+      <button id="btn-join-squad" class="btn">加入队伍</button>
+    </div>
+    <ul id="squad-list" class="squad-list"></ul>
+    <div class="match-actions">
+      <button id="btn-queue" class="btn primary wide">开始匹配</button>
+      <button id="btn-unqueue" class="btn wide" hidden>取消匹配</button>
+      <button id="btn-open-room" class="btn wide">改用自定义房间</button>
+      <button id="btn-back-lobby" class="btn wide">← 返回大厅</button>
+      <button id="btn-lobby-account" class="btn wide acct-toggle" hidden>我的账号</button>
+      <button id="btn-lobby-spectator" class="btn wide">实时观战</button>
+    </div>
+    <p id="queue-status" class="msg" role="status"></p>
+    <p class="quiet" id="match-progress">已匹配 0 / 6 人</p>
+
+  </section>
+
+  <!-- 自定义房间 -->
+  <section id="room-view" class="card" hidden>
+    <div class="card-head"><h2>自定义房间</h2><span id="room-count" class="badge">1 / 6</span></div>
+    <div class="code-box">
+      <span>房间码</span>
+      <code id="room-code-text">——————</code>
+      <button id="btn-copy-room" class="btn tiny">复制</button>
+    </div>
+    <p class="quiet">把房间码发给好友；空位可以添加智能人机。满 2 人即可开局，人数不齐时红蓝自动匀平（如 5 人＝3 打 2）。</p>
+
+    <div class="teams">
+      <div class="team-col">
+        <h3 class="red">红队 <span id="red-count">1 / 3</span></h3>
+        <ul id="red-seats" class="seat-list"></ul>
+      </div>
+      <div class="team-col">
+        <h3 class="blue">蓝队 <span id="blue-count">0 / 3</span></h3>
+        <ul id="blue-seats" class="seat-list"></ul>
+      </div>
+    </div>
+
+    <div class="room-actions">
+      <button id="btn-add-bot" class="btn">添加智能人机</button>
+      <button id="btn-start-room" class="btn primary">开始对局</button>
+      <button id="btn-leave-room" class="btn">退出房间</button>
+      <button id="btn-room-account" class="btn acct-toggle" hidden>我的账号</button>
+      <button id="btn-room-spectator" class="btn">实时观战</button>
+    </div>
+    <p id="room-msg" class="msg" role="status"></p>
+
+    <div id="config-panel" class="config-panel">
+      <div class="card-head"><h3>房主设置</h3><span class="badge soft">开局前生效</span></div>
+      <div class="config-grid">
+        <label>总回合<input id="cfg-rounds" class="input" type="number" min="3" max="15" step="1"></label>
+        <label>先胜回合<input id="cfg-win_rounds" class="input" type="number" min="2" max="8" step="1"></label>
+        <label>每回合复活<input id="cfg-revives" class="input" type="number" min="0" max="3" step="1"></label>
+        <label>选角秒数<input id="cfg-pick_seconds" class="input" type="number" min="10" max="180" step="5"></label>
+        <label>生命倍率<input id="cfg-hp" class="input" type="number" min="0.5" max="3" step="0.1"></label>
+        <label>伤害倍率<input id="cfg-damage" class="input" type="number" min="0.3" max="3" step="0.1"></label>
+        <label>移速倍率<input id="cfg-speed" class="input" type="number" min="0.5" max="2" step="0.1"></label>
+        <label>能量倍率<input id="cfg-energy" class="input" type="number" min="0.3" max="3" step="0.1"></label>
+        <label>人机难度<select id="cfg-bot_level" class="input">
+          <option value="easy">新手</option><option value="normal">标准</option><option value="hard">高手</option>
+        </select></label>
+      </div>
+      <button id="btn-save-config" class="btn wide">保存设置</button>
+    </div>
+
+  </section>
+
+  <!-- 实时观战 -->
+  <section id="spectate-view" class="card" hidden>
+    <div class="card-head"><h2>实时观战</h2><span id="spectate-count" class="badge soft">0 场进行中</span></div>
+    <div id="spectate-tabs" class="spectate-tabs"></div>
+    <div class="spectate-stage">
+      <canvas id="spectate-world" width="1600" height="806" aria-label="决斗实时观战画面"></canvas>
+    </div>
+    <div class="spectate-info">
+      <span id="spectate-stage">当前没有进行中的对局</span>
+      <span id="spectate-round">—</span>
+      <span id="spectate-score">红 0 : 0 蓝</span>
+    </div>
+    <button id="btn-spectate-back" class="btn wide">← 返回大厅</button>
+  </section>
+
+  <!-- 匹配成功，等待选角 -->
+  <section id="picking-view" class="card" hidden>
+    <div class="card-head"><h2>匹配成功</h2><span id="side-badge" class="badge">红队</span></div>
+    <p class="quiet">正在进入选角页，请为你的队伍选择角色…</p>
+    <p id="pick-hint" class="msg" role="status"></p>
+  </section>
+
+  <footer class="foot">局域网擂台 · 3v3 决斗大厅</footer>
+</div>
+
+<!-- 好友邀请侧边栏：所有界面共用，右侧把手可折叠 -->
+<aside id="invite-sidebar" class="invite-sidebar" aria-label="好友邀请">
+  <button id="btn-toggle-invites" class="invite-handle" type="button" aria-expanded="false" aria-controls="invite-panel">
+    <span class="invite-handle-text">好友邀请</span>
+    <span id="invite-count" class="invite-count" hidden>0</span>
+  </button>
+  <div id="invite-panel" class="invite-panel">
+    <div class="card-head"><h2>好友邀请</h2><button id="btn-close-invites" class="btn tiny" type="button">收起</button></div>
+    <p class="quiet">收到的邀请、好友申请与在线好友集中在这里，可直接处理。</p>
+    <div id="sidebar-invites"></div>
+    <h3 class="invite-subtitle">好友申请</h3>
+    <div id="sidebar-requests"></div>
+    <h3 class="invite-subtitle">在线好友</h3>
+    <ul id="sidebar-friends" class="contact-list"></ul>
+  </div>
+</aside>
+<script src="/home.js"></script>
+</body>
+</html>

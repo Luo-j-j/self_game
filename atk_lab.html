@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>普攻光效 · 实测覆盖距离</title>
+<style>
+  html,body{margin:0;background:#070d16;color:#cfe6ff;font:12px/1.4 "Microsoft YaHei",sans-serif}
+  #wrap{padding:10px}
+  canvas{background:#0b1520;border-radius:4px;margin:2px}
+  table{border-collapse:collapse;margin-top:8px;font:13px/1.5 "Consolas","Microsoft YaHei",monospace}
+  td,th{padding:3px 10px;border-bottom:1px solid #1e3048;text-align:right}
+  th{color:#8fb8d8;font-weight:700}
+  .last{color:#ffd275}
+</style>
+</head>
+<body>
+<div id="wrap">
+<div id="row"></div>
+<table id="tbl"><thead><tr>
+<th>角色</th><th>真实 range</th><th>设计尺寸末端</th><th>实心刃末端</th><th>缩放后末端</th><th>偏差</th><th>反解 s</th><th>建议 EFFECT_REACH</th>
+</tr></thead><tbody></tbody></table>
+</div>
+<script type="module">
+import { drawAttack, EFFECT_REACH } from './attack_frames.js';
+const RANGES=[82,74,76,98,78,92];
+const NAMES=['梁小岚','阿迪','杰登','露娜','火面','娜琳'];
+const W=360,H=230,OX=40,OY=130;   // 画布原点：脚底中心左侧留 40px 给回摆笔画
+
+const row=document.getElementById('row');
+const tbody=document.querySelector('#tbl tbody');
+const body=[];
+for(let role=0;role<6;role++){
+  const cv=document.createElement('canvas');
+  cv.width=W;cv.height=H;
+  row.appendChild(cv);
+  const ctx=cv.getContext('2d');
+  // 不铺底色：扫描靠 alpha 判断"画到了哪"，铺了底色就整张都是不透明的
+  const off=document.createElement('canvas');
+  off.width=W;off.height=H;
+  const octx=off.getContext('2d');
+  // 光效是分段展开的，单看某一帧会漏掉最远的那一下，所以整条时间轴都扫一遍
+  function edgeAt(alphaMin,need,reach){
+    let best=0;
+    for(let step=0;step<=20;step++){
+      octx.clearRect(0,0,W,H);
+      octx.save();octx.translate(OX,OY);
+      drawAttack(octx,role,step/20,'#7dffc0',true,reach);
+      octx.restore();
+      const d=octx.getImageData(0,0,W,H).data;
+      for(let x=W-1;x>OX;x--){
+        let count=0;
+        for(let y=0;y<H;y++){
+          if(d[(y*W+x)*4+3]>alphaMin)count++;
+        }
+        if(count>=need){best=Math.max(best,x-OX);break;}
+      }
+    }
+    return best;
+  }
+  const spark=edgeAt(70,1,0), blade=edgeAt(70,3,0), core=edgeAt(170,2,0);
+  // 缩放之后（传真实 range）应该正好等于 range —— 这才是玩家看到的范围
+  const scaled=edgeAt(70,3,RANGES[role]);
+  // 光晕（shadowBlur）和叠加的半透明笔画都不随缩放线性变化，
+  // 所以"设计末端 × 缩放比"算出来的基准会偏；这里直接反解：
+  // 二分出一个缩放比 s，使按 s 画出来的可见末端正好等于 range，再令 EFFECT_REACH = range / s。
+  function edgeAtScale(s){
+    let best=0;
+    for(let step=0;step<=20;step++){
+      octx.clearRect(0,0,W,H);
+      octx.save();octx.translate(OX,OY);octx.scale(s,s);
+      drawAttack(octx,role,step/20,'#7dffc0',true,0);
+      octx.restore();
+      const d=octx.getImageData(0,0,W,H).data;
+      for(let x=W-1;x>OX;x--){
+        let count=0;
+        for(let y=0;y<H;y++) if(d[(y*W+x)*4+3]>70)count++;
+        if(count>=3){if(x-OX>best)best=x-OX;break;}
+      }
+    }
+    return best;
+  }
+  let lo=.30,hi=1.80;
+  for(let i=0;i<20;i++){
+    const mid=(lo+hi)/2;
+    if(edgeAtScale(mid)<RANGES[role])lo=mid;else hi=mid;
+  }
+  const sFit=(lo+hi)/2, suggest=Math.round(RANGES[role]/sFit), check=edgeAtScale(RANGES[role]/suggest);
+  // 画一帧最有代表性的（刃伸得最远的那一帧）用于肉眼对照
+  let bestStep=0,bestX=0;
+  for(let step=0;step<=20;step++){
+    octx.clearRect(0,0,W,H);
+    octx.save();octx.translate(OX,OY);octx.scale(RANGES[role]/suggest,RANGES[role]/suggest);
+    drawAttack(octx,role,step/20,'#7dffc0',true,0);
+    octx.restore();
+    const d=octx.getImageData(0,0,W,H).data;
+    for(let x=W-1;x>OX;x--){
+      let count=0;
+      for(let y=0;y<H;y++) if(d[(y*W+x)*4+3]>70)count++;
+      if(count>=3){if(x-OX>bestX){bestX=x-OX;bestStep=step;}break;}
+    }
+  }
+  ctx.save();ctx.translate(OX,OY);ctx.scale(RANGES[role]/suggest,RANGES[role]/suggest);
+  drawAttack(ctx,role,bestStep/20,'#7dffc0',true,0);
+  ctx.restore();
+  // 先量，再画参考线，否则线本身会被算进覆盖范围
+  // 判定距离参考线
+  ctx.strokeStyle='#ff9c5c';ctx.setLineDash([5,5]);ctx.lineWidth=1;
+  ctx.beginPath();ctx.moveTo(OX+RANGES[role],0);ctx.lineTo(OX+RANGES[role],H);ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle='#ffb27a';ctx.font='700 11px "Microsoft YaHei"';
+  ctx.fillText(NAMES[role]+' range '+RANGES[role]+'  建议 '+suggest+'  校核末端 '+check,8,16);
+  body.push({role,blade,spark});
+  const tr=document.createElement('tr');
+  // 建议值来自"反解 s"：按这个基准缩放，可见末端正好压在判定距离上。
+  const cells=[NAMES[role],RANGES[role],blade,core,scaled,(scaled-RANGES[role]).toFixed(0),sFit.toFixed(3),suggest];
+  cells.forEach((v,i)=>{const td=document.createElement('td');td.textContent=v;if(i===7)td.className='last';tr.appendChild(td)});
+  tbody.appendChild(tr);
+  // 画面上直接标出实测刃身末端
+  ctx.strokeStyle='#6ee0ae';ctx.lineWidth=1.5;
+  ctx.beginPath();ctx.moveTo(OX+blade,OY-40);ctx.lineTo(OX+blade,OY+40);ctx.stroke();
+}
+document.title='done';
+</script>
+</body>
+</html>

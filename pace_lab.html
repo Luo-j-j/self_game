@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>节奏 / 道具 / 技能 · 数值对照</title>
+<style>
+  html,body{margin:0;background:#070d16;color:#cfe6ff;font:13px/1.5 "Microsoft YaHei",sans-serif}
+  #wrap{padding:14px 18px;max-width:1180px}
+  h1{font-size:17px;margin:0 0 4px}
+  h2{font-size:14px;margin:20px 0 6px;color:#9fc7e6;font-weight:700}
+  .hint{color:#6f8ba6;font-size:12px;margin:0 0 10px}
+  table{border-collapse:collapse;font-size:12px;margin-bottom:6px}
+  th,td{padding:4px 12px;border-bottom:1px solid #1d2f42;text-align:right}
+  th:first-child,td:first-child{text-align:left;color:#e8f3ff}
+  th{color:#9fc7e6;font-weight:600}
+  .up{color:#7dffc0}.down{color:#ff9c5c}
+  canvas{background:#0b1520;border-radius:6px;display:block}
+  .bar{height:12px;background:#132132;border-radius:6px;overflow:hidden;margin:2px 0 8px}
+  .bar>i{display:block;height:100%}
+  .row{display:flex;align-items:center;gap:10px;font-size:12px}
+  .row>span:first-child{width:170px;color:#9fc7e6;white-space:nowrap}
+  .row .bar{flex:1;margin:0}
+  .row>span:last-child{width:150px;text-align:right;color:#e8f3ff;white-space:nowrap}
+</style>
+</head>
+<body>
+<div id="wrap">
+  <h1>节奏调慢 · 道具驱动 · 大招决胜</h1>
+  <p class="hint">下表全部由 <code>config.py</code> 实时算出；"旧"是本次调整前的基线，仅用于对照。</p>
+  <table id="pace">
+    <thead><tr><th>角色</th><th>普攻 DPS 旧 → 新</th><th>互拼打满血量 旧 → 新</th><th>移速 旧 → 新</th><th>攻击间隔</th></tr></thead>
+    <tbody></tbody>
+  </table>
+
+  <h2>大招充能：谁会先有大招</h2>
+  <div id="energy"></div>
+  <p class="hint">自然回复只剩 0.6/秒：挂机要 167 秒才满，比一整局还长；交战和抢点都是它的 5 倍以上。</p>
+
+  <h2>道具拾取充能（三种道具都会飘字）</h2>
+  <canvas id="cv" width="1120" height="180"></canvas>
+</div>
+<pre id="err" style="color:#ff9c5c;white-space:pre-wrap"></pre>
+<script>
+window.addEventListener('error', e => { document.getElementById('err').textContent += 'ERR: ' + (e.message||'') + ' @' + (e.filename||'') + ':' + (e.lineno||'') + '\n'; });
+window.addEventListener('unhandledrejection', e => { document.getElementById('err').textContent += 'REJECT: ' + (e.reason && (e.reason.stack||e.reason.message||e.reason)) + '\n'; });
+</script>
+<script type="module">
+import { drawEnergyPop } from './attack_frames.js';
+
+// 数字全部来自服务端 /api/info（同一份 config.py），页面不另存一套。
+const info = await (await fetch('/api/info')).json();
+const ROLES = info.roles;          // 注意：接口字段是小写 roles/stats，别写成解构同名变量
+const ROLE_STATS = info.stats;
+const SKILL_ENERGY_MAX = info.energy.max;
+const SKILL_GAIN_HIT = info.energy.hit;
+const SKILL_GAIN_PER_SEC = info.energy.perSec;
+const ITEM_ENERGY = info.energy.items;
+
+// 调整前的基线（只看相对变化，不在运行时使用）
+const OLD = [
+  {damage:32, cooldown:.52, speed:300}, {damage:42, cooldown:.72, speed:265},
+  {damage:26, cooldown:.38, speed:295}, {damage:30, cooldown:.62, speed:305},
+  {damage:38, cooldown:.75, speed:250}, {damage:38, cooldown:.68, speed:272},
+];
+
+const tb = document.querySelector('#pace tbody');
+ROLES.forEach(([name], i) => {
+  const s = ROLE_STATS[i], o = OLD[i];
+  const od = o.damage / o.cooldown, nd = s.damage / s.cooldown;
+  const ot = s.hp / od, nt = s.hp / nd;
+  const tr = document.createElement('tr');
+  tr.innerHTML = `<td>${name}</td>
+    <td>${od.toFixed(1)} → <b>${nd.toFixed(1)}</b></td>
+    <td>${ot.toFixed(1)}s → <b>${nt.toFixed(1)}s</b></td>
+    <td>${o.speed} → <b>${s.speed}</b></td>
+    <td>${s.cooldown.toFixed(2)}s</td>`;
+  tb.appendChild(tr);
+});
+
+// 统一口径：每秒进账多少能量（三者可比）。技能满 100。
+const avgItem = Math.round((ITEM_ENERGY.weapon + ITEM_ENERGY.supply + ITEM_ENERGY.boost) / 3);
+const rows = [
+  ['站桩（自然回复）', SKILL_GAIN_PER_SEC, '#ff9c5c'],
+  ['持续交战（10 秒 5 命中）', SKILL_GAIN_HIT * 5 / 10, '#6ee0ae'],
+  ['专注抢点（10 秒 1 件）', avgItem / 10, '#ffd275'],
+];
+const box = document.getElementById('energy');
+const max = Math.max(...rows.map(r => r[1]));
+for (const [label, rate, color] of rows) {
+  const secs = SKILL_ENERGY_MAX / rate;
+  const d = document.createElement('div');
+  d.className = 'row';
+  d.innerHTML = `<span>${label}</span>
+    <div class="bar"><i style="width:${(rate / max * 100).toFixed(1)}%;background:${color}"></i></div>
+    <span>${rate.toFixed(2)}/秒 · 满条 ${secs.toFixed(0)}s</span>`;
+  box.appendChild(d);
+}
+
+// 三个拾取点的充能飘字：画的就是游戏里那一份 energyPop
+const ctx = document.getElementById('cv').getContext('2d');
+const items = [
+  {x: 190, label: '武器箱', gain: ITEM_ENERGY.weapon, color: '#ffd36e'},
+  {x: 560, label: '补给', gain: ITEM_ENERGY.supply, color: '#7dffc0'},
+  {x: 930, label: '加速带', gain: ITEM_ENERGY.boost, color: '#78e8f1'},
+];
+let t0 = performance.now();
+function frame(now) {
+  const t = ((now - t0) / 1100) % 1;
+  ctx.clearRect(0, 0, 1120, 180);
+  for (const it of items) {
+    // 拾取点
+    ctx.save();
+    ctx.globalAlpha = .5 + .3 * Math.sin(now / 220);
+    ctx.strokeStyle = it.color; ctx.lineWidth = 2; ctx.setLineDash([6, 5]);
+    ctx.beginPath(); ctx.ellipse(it.x, 130, 34, 13, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.restore();
+    ctx.fillStyle = '#8fb6d6'; ctx.font = '12px "Microsoft YaHei"'; ctx.textAlign = 'center';
+    ctx.fillText(it.label, it.x, 162);
+    ctx.save();
+    ctx.translate(it.x, 130);
+    drawEnergyPop(ctx, t, it.gain);
+    ctx.restore();
+  }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

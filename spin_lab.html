@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>露娜旋风踢 · 光效与判定范围对照</title>
+<style>
+  html,body{margin:0;background:#070d16;color:#cfe6ff;font:12px/1.4 "Microsoft YaHei",sans-serif}
+  #wrap{display:flex;flex-direction:column;align-items:center;padding:8px}
+  canvas{background:#0b1520;border-radius:6px}
+</style>
+</head>
+<body>
+<div id="wrap"><canvas id="cv" width="1200" height="700"></canvas></div>
+<script type="module">
+// 光效直接调用游戏里的同一份 drawSpin，图上画的就是线上跑的
+import { drawSpin, SPIN_SQUASH } from './attack_frames.js';
+
+const ctx=document.getElementById('cv').getContext('2d');
+const R=110;                        // config.py spin_radius
+const PHASES=[0,.2,.45,.7,1];
+const CW=240, ROWH=350;
+
+// ---- 旧版（照抄改动前的 render.js，仅用于对照）---------------------------
+function spinOld(ctx,t,scale){
+  ctx.globalAlpha=1-t;ctx.shadowColor='#b9ffe0';ctx.shadowBlur=14;
+  ctx.strokeStyle='#b9ffe0';ctx.lineWidth=6*(1-t)+1;
+  for(let i=0;i<3;i++){
+    const start=t*Math.PI*3+i*Math.PI*2/3;
+    ctx.beginPath();ctx.ellipse(0,0,scale*(.4+.6*t),scale*(.22+.33*t),0,start,start+Math.PI*.9);ctx.stroke();
+  }
+  ctx.shadowBlur=0;ctx.strokeStyle='#6ee0ae';ctx.lineWidth=2.5;
+  for(let i=0;i<2;i++){
+    const start=-t*4+i*Math.PI;
+    ctx.beginPath();ctx.ellipse(0,0,scale*(.55+.35*t),scale*(.3+.2*t),0,start,start+Math.PI*.7);ctx.stroke();
+  }
+  ctx.strokeStyle='#eafff6';ctx.lineWidth=2;
+  ctx.beginPath();ctx.ellipse(0,0,scale*(.25+.35*t),scale*(.14+.2*t),0,-t*5,-t*5+Math.PI*1.5);ctx.stroke();
+  ctx.fillStyle='#b9ffe0';
+  for(let i=0;i<9;i++){
+    const q=i*Math.PI*2/9-t*5,r=scale*(.5+.5*t);
+    const s=2.5+(i%3);
+    ctx.fillRect(Math.cos(q)*r,Math.sin(q)*r*.55,s,s);
+  }
+  ctx.globalAlpha=1;
+}
+
+function body(){
+  ctx.fillStyle='#1b2b3d';ctx.beginPath();ctx.ellipse(0,0,11,4,0,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#6ee0ae';
+  ctx.fillRect(-6,-34,12,26);
+  ctx.beginPath();ctx.arc(0,-39,6,0,Math.PI*2);ctx.fill();
+  ctx.fillRect(-9,-8,6,8);ctx.fillRect(3,-8,6,8);
+}
+
+const rows=[
+  {label:'改前：判定正圆 110，光效竖向只铺 55%，且从 0.4R 才长起来',
+   judge:[R,R], fx:spinOld, cy:180},
+  {label:'改后：判定与光效同为 ellipse(110, 110×0.55)，出手即满半径',
+   judge:[R,R*SPIN_SQUASH], fx:(c,t,s)=>drawSpin(c,t,s), cy:520},
+];
+ctx.textAlign='center';
+rows.forEach((row,ri)=>{
+  ctx.fillStyle='#9fc7e6';ctx.font='700 13px "Microsoft YaHei",sans-serif';
+  ctx.fillText(row.label,600,ri*ROWH+26);
+  PHASES.forEach((t,i)=>{
+    const cx=i*CW+CW/2, cy=row.cy;
+    ctx.save();ctx.translate(cx,0);
+    ctx.setLineDash([4,4]);ctx.lineWidth=1;ctx.strokeStyle='#4f7ea8';
+    ctx.beginPath();ctx.ellipse(0,cy,row.judge[0],row.judge[1],0,0,Math.PI*2);ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle='#ff9c5c';   // 判定线上的五个采样位：全部会被踢到
+    for(const [dx,dy] of [[1,0],[-1,0],[0,-1],[0,1],[.7,.7]]){
+      ctx.beginPath();
+      ctx.arc(dx*row.judge[0],cy+dy*row.judge[1],3,0,Math.PI*2);ctx.fill();
+    }
+    ctx.save();ctx.translate(0,cy);body();ctx.restore();
+    ctx.save();ctx.translate(0,cy);row.fx(ctx,t,R);ctx.restore();
+    ctx.fillStyle='#cfe6ff';ctx.font='700 12px "Microsoft YaHei",sans-serif';
+    ctx.fillText('t = '+t,cx,ri*ROWH+46);
+    ctx.restore();
+  });
+});
+</script>
+</body>
+</html>

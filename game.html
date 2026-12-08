@@ -18,13 +18,6 @@
 <main>
   <section id="field" class="field" aria-label="同场擂台">
     <canvas id="world" width="1600" height="806" aria-label="俯视擂台，角色、血条与近身对战"></canvas>
-    <div id="touch" class="touch" aria-label="触屏操作：左侧摇杆移动，右侧攻击与闪避">
-      <div id="touch-stick" class="touch-stick"><span id="touch-knob"></span></div>
-      <div class="touch-buttons">
-        <button type="button" id="touch-dash" class="touch-key">闪避</button>
-        <button type="button" id="touch-attack" class="touch-key accent">攻击</button>
-      </div>
-    </div>
     <div id="message" class="field-message" hidden><strong id="message-title"></strong><span id="message-detail"></span></div>
   </section>
   <section id="welcome" class="welcome" hidden aria-labelledby="welcome-title">
@@ -36,12 +29,29 @@
       <p id="join-error" class="notice" role="status"></p>
       <a href="/screen">只观战</a>
     </form>
+    <div id="duel-pick" class="duel-pick" hidden>
+      <h2 id="duel-pick-title">3v3 决斗 · 选择角色</h2>
+      <p class="quiet" id="duel-pick-tip">选好角色后确认，6 人全部确认即开始战斗。</p>
+      <div id="duel-role-list" class="role-list"></div>
+      <div class="duel-pick-actions">
+        <button id="duel-confirm" class="accent" disabled>确认角色</button>
+        <span id="duel-countdown" class="duel-countdown">60</span>
+      </div>
+      <p id="duel-pick-msg" class="notice" role="status"></p>
+    </div>
   </section>
   <section id="player-controls" class="player-controls" hidden aria-label="玩家操作">
     <strong id="you">你的角色</strong>
+    <div id="duel-hud" class="duel-hud" hidden>
+      <span id="duel-round">第 1 / 7 回合</span>
+      <span class="duel-score"><b id="duel-red">0</b> <em>红</em> : <em>蓝</em> <b id="duel-blue">0</b></span>
+      <span id="duel-revive">复活 ×1</span>
+    </div>
     <div class="keyboard" aria-label="键盘操作">
       <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 移动</span>
-      <span><kbd>J</kbd> 攻击</span><span><kbd>K</kbd> 闪避</span>
+      <span><kbd>J</kbd> 攻击</span><span><kbd>K</kbd> 闪避</span><span><kbd>L</kbd> 主动技能</span>
+      <div class="skill-meter"><span>能量</span><div class="energy-track"><i id="energy-fill"></i></div><strong id="skill-state">—</strong></div>
+      <div id="train-hud" class="train-hud" hidden><span>累计伤害 <b id="train-hud-damage">0</b></span><span>命中 <b id="train-hud-hits">0</b></span><span>DPS <b id="train-hud-dps">0</b></span></div>
       <p id="control-state" class="quiet"></p>
     </div>
     <button type="button" id="leave" class="plain">退出房间</button>
@@ -50,23 +60,17 @@
   <section id="teacher-panel" class="teacher-panel" aria-labelledby="lesson-title" hidden>
     <div class="teacher-head">
       <h2 id="lesson-title">教师台</h2>
-      <div class="top-actions"><a href="/" target="_blank" rel="noopener">打开玩家页</a><a href="/screen" target="_blank" rel="noopener">打开观战页</a><button type="button" id="fullscreen">全屏观战</button></div>
+      <div class="top-actions"><a href="/home" target="_blank" rel="noopener">决斗大厅</a><a href="/screen" target="_blank" rel="noopener">多局观战</a><button type="button" id="teacher-logout">退出登录</button></div>
     </div>
     <div class="teacher-grid">
       <div class="room-panel">
         <h3>学生电脑登录地址</h3><p class="quiet">学生电脑连接同一个课堂路由器，用浏览器打开这个地址。</p>
         <div id="invite" hidden><label class="sr" for="lan-address">选择局域网地址</label><select id="lan-address"></select><label class="sr" for="join-address">学生电脑登录地址</label><input id="join-address" readonly><button type="button" id="copy-address">复制地址</button></div>
         <p class="quiet" id="invite-note"></p>
+        <h3 style="margin-top:14px">进行中的对局</h3>
+        <div id="match-list" class="events">读取中…</div>
       </div>
       <div class="lesson-panel">
-        <h3>教学阶段</h3>
-        <div class="mode-row">
-          <button type="button" data-mode="join">进退房间</button>
-          <button type="button" data-mode="move">同步移动</button>
-          <button type="button" data-mode="combat">命中练习</button>
-          <button type="button" data-mode="match" class="accent">开始 90 秒对战</button>
-        </div>
-        <p id="mode-help" class="quiet"></p>
         <h3>真实请求与事件</h3>
         <div class="mode-row">
           <button type="button" id="probe">请求房间状态</button>
@@ -77,8 +81,102 @@
         <p id="http-log" class="mono"></p>
         <ol id="events" class="events" aria-label="服务端最近事件"></ol>
       </div>
+      <section id="training-section" class="admin-panel" aria-label="训练场">
+        <div class="admin-head">
+          <h3>训练场</h3>
+          <div class="admin-tools">
+            <button type="button" data-mode="training">进入训练场</button>
+            <button type="button" data-mode="join">退出训练场</button>
+          </div>
+        </div>
+        <p id="mode-help" class="quiet"></p>
+        <section id="training-panel" class="training-panel" hidden aria-label="训练场设置">
+          <h3>训练场设置</h3>
+          <div class="train-grid">
+            <div class="train-block">
+              <h4>我的测试角色</h4>
+              <label>角色 <select id="train-player-role"></select></label>
+              <label>小组 <select id="train-player-team"></select></label>
+              <label>昵称 <input id="train-player-name" type="text" maxlength="9" value="教师测试"></label>
+              <div class="train-actions">
+                <button type="button" id="train-player-join" class="accent">加入 / 换角色</button>
+                <button type="button" id="train-player-leave" class="plain">退出</button>
+              </div>
+              <p id="train-player-status" class="mono"></p>
+              <p class="quiet">加入后用 WASD / J / K / L 操作；先点一下画面获取键盘焦点。</p>
+            </div>
+            <div class="train-block">
+              <h4>假人</h4>
+              <label>角色 <select id="train-dummy-role"></select></label>
+              <label>血量 <input id="train-dummy-hp" type="number" min="1" max="2000" step="50"></label>
+              <label class="toggle"><input id="train-dummy-move" type="checkbox"> 来回移动</label>
+              <label class="toggle"><input id="train-dummy-attack" type="checkbox"> 会还手</label>
+            </div>
+            <div class="train-block">
+              <h4>自由测试</h4>
+              <label class="toggle"><input id="train-energy" type="checkbox"> 能量常满（无限放技能）</label>
+              <label class="toggle"><input id="train-cooldown" type="checkbox"> 免冷却（可连击）</label>
+              <button type="button" id="train-reset" class="plain">重置假人与统计</button>
+            </div>
+            <div class="train-block">
+              <h4>实时调参 <small class="quiet">按角色倍率</small></h4>
+              <label>生命 <input id="train-hp" type="range" min="0.1" max="5" step="0.1"><output id="train-hp-out"></output></label>
+              <label>伤害 <input id="train-damage" type="range" min="0.1" max="5" step="0.1"><output id="train-damage-out"></output></label>
+              <label>移速 <input id="train-speed" type="range" min="0.2" max="3" step="0.1"><output id="train-speed-out"></output></label>
+              <label>冷却 <input id="train-cd" type="range" min="0.1" max="3" step="0.1"><output id="train-cd-out"></output></label>
+            </div>
+            <div class="train-block">
+              <h4>数值统计</h4>
+              <table id="train-stats-table" class="train-stats"><thead><tr><th>玩家</th><th>累计伤害</th><th>命中</th><th>DPS</th></tr></thead><tbody></tbody></table>
+              <p id="train-tip" class="quiet">调整倍率立即对场上所有玩家生效，不写入游戏配置。</p>
+            </div>
+          </div>
+          <p id="train-status" class="mono"></p>
+        </section>
+      </section>
+      <section id="account-panel" class="admin-panel" aria-label="账号管理">
+        <div class="admin-head">
+          <h3 id="account-title">账号管理</h3>
+          <div class="admin-tools">
+            <input id="account-query" type="search" placeholder="按昵称或 UID 筛选" aria-label="筛选账号">
+            <button type="button" id="account-refresh">刷新</button>
+          </div>
+        </div>
+        <p id="account-status" class="mono"></p>
+        <div id="account-list" class="admin-table-wrap">
+          <table class="admin-table"><thead><tr><th>UID</th><th>昵称</th><th>注册时间</th><th>对局</th><th>状态</th><th>操作</th></tr></thead><tbody></tbody></table>
+        </div>
+        <div id="account-history" class="history-view" hidden>
+          <div class="admin-head"><h3 id="history-title">对战记录</h3><button type="button" id="history-back">返回账号列表</button></div>
+          <div id="history-list" class="events"></div>
+        </div>
+      </section>
+      <section id="role-panel" class="admin-panel" aria-label="角色数据调整">
+        <div class="admin-head">
+          <h3>角色数据调整</h3>
+          <div class="admin-tools"><button type="button" id="role-reset">恢复默认</button><button type="button" id="role-save" class="accent">保存并生效</button></div>
+        </div>
+        <p class="quiet">修改角色基础属性，保存后立即对所有玩家生效，并写入本机配置，重启后仍保留。</p>
+        <div class="admin-table-wrap">
+          <table class="admin-table role-table"><thead><tr><th>角色</th><th>生命</th><th>伤害</th><th>射程</th><th>冷却(秒)</th><th>移速</th><th>闪避距离</th><th>闪避冷却</th></tr></thead><tbody></tbody></table>
+        </div>
+        <p id="role-status" class="mono"></p>
+      </section>
     </div>
   </section>
 </main>
+<div id="dialog-modal" class="dialog-modal" hidden>
+  <div class="dialog-backdrop"></div>
+  <div class="dialog-card" role="dialog" aria-modal="true" aria-labelledby="dialog-title">
+    <h3 id="dialog-title">提示</h3>
+    <p id="dialog-message" class="dialog-message"></p>
+    <input id="dialog-input" class="dialog-input" type="password" hidden>
+    <p id="dialog-error" class="dialog-error" hidden></p>
+    <div class="dialog-actions">
+      <button type="button" id="dialog-cancel">取消</button>
+      <button type="button" id="dialog-ok" class="accent">确定</button>
+    </div>
+  </div>
+</div>
 </body>
 </html>

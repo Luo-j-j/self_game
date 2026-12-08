@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>光效签名对照 · 六角色</title>
+<style>
+  html,body{margin:0;background:#131a25;color:#cfe0f5;font:13px/1.6 system-ui,"Microsoft YaHei"}
+  h1{font-size:13px;margin:12px 14px 0;font-weight:600;letter-spacing:.04em;color:#9fb6cd}
+  canvas{display:block;margin:8px auto 14px}
+  #err{color:#ef767a;padding:0 14px;font-size:12px}
+</style>
+</head>
+<body>
+<h1>光效签名对照 · 与游戏同一套 drawAttack / drawImpact（1:1，虚线=真实攻击距离）</h1>
+<div id="err"></div>
+<canvas id="cv" width="1500" height="520"></canvas>
+<script type="module">
+import {preloadStrips, drawStrip, drawAttack, drawImpact, EFFECT_NAMES, STRIP_H} from './attack_frames.js';
+
+const ROLES = ['liang', 'adi', 'jaden', 'luna', 'huomian', 'nalin'];
+const NAMES = ['梁小岚', '阿迪', '杰登', '露娜', '火面', '娜琳'];
+// 与 config.ROLES 一致
+const HUES = ['#62baff', '#ff8c79', '#ffd275', '#6ee0ae', '#c69cff', '#43dce8'];
+// 与 config.ROLE_STATS 的 range 一致，预览也按真实判定距离出光效
+const RANGES = [82, 74, 76, 98, 78, 92];
+const PHASES = [0.10, 0.18, 0.24, 0.50];
+const LABELS = ['起势', '出招', '收势', '命中'];
+
+const cv = document.getElementById('cv');
+const ctx = cv.getContext('2d');
+const H = 44;   // 与游戏里角色高度一致，1:1 对照
+const CW = 250, CH = 118, CX = 62;   // CX：角色在格内的横向位置，右侧要留出最长 98px 的判定距离
+cv.width = CW * 6;
+cv.height = CH * PHASES.length + 26;
+
+window.onerror = (m) => { document.getElementById('err').textContent = '脚本错误：' + m; };
+
+preloadStrips();
+// 六个角色各探一张，全部就绪才画——只探一张会让后两列画出"素材缺失"的占位条。
+const probes = ROLES.map((r) => {
+  const im = new Image();
+  im.src = '/assets/anim/' + r + '/attack/05.png';
+  return im;
+});
+const started = performance.now();
+function ready() {
+  if (probes.every((im) => im.complete && im.naturalWidth > 0)) return true;
+  return performance.now() - started > 8000;
+}
+
+function cell(role, i, phase, x, y) {
+  const hue = HUES[i];
+  const ground = y + CH - 46;
+  ctx.save();
+  ctx.translate(x + CX, ground);
+  ctx.fillStyle = '#080d16b3';
+  ctx.beginPath(); ctx.ellipse(0, 2, 20, 4.5, 0, 0, Math.PI * 2); ctx.fill();
+  if (!drawStrip(ctx, i, 'attack', phase, H)) {
+    ctx.fillStyle = '#ef767a';
+    ctx.fillRect(-5, -H, 10, H);
+  }
+  if (phase < .52) {
+    // 判定距离标线：光效末端必须落在这条虚线上，否则玩家会觉得"够不到却掉血"。
+    // 画布与游戏 1:1（角色 44px、光效不缩放），所以标线直接画在 RANGES[i] 处。
+    const lineX = x + CX + 12 + RANGES[i];
+    ctx.save();
+    ctx.strokeStyle = '#3f5a75';
+    ctx.setLineDash([3, 3]);
+    ctx.beginPath();
+    ctx.moveTo(lineX, ground - 58);
+    ctx.lineTo(lineX, ground + 6);
+    ctx.stroke();
+    ctx.restore();
+    ctx.save();
+    ctx.translate(12, -15);
+    drawAttack(ctx, i, phase / .52, hue, true, RANGES[i]);
+    ctx.restore();
+  }
+  if (phase > .46 && phase < .74) {
+    ctx.save();
+    ctx.translate(20, -22);
+    ctx.scale(1.0, 1.0);
+    drawImpact(ctx, (phase - .46) / .28, hue, i);
+    ctx.restore();
+  }
+  ctx.restore();
+}
+
+function paint() {
+  ctx.fillStyle = '#151d28';
+  ctx.fillRect(0, 0, cv.width, cv.height);
+  // 行标签
+  ctx.font = '10px ui-monospace,monospace';
+  ctx.textAlign = 'left';
+  PHASES.forEach((p, r) => {
+    ctx.fillStyle = '#5d7690';
+    ctx.fillText(LABELS[r] + '  p=' + p.toFixed(2), 6, 14 + r * CH + 18);
+    ctx.strokeStyle = '#1e2a38';
+    ctx.beginPath();
+    ctx.moveTo(0, (r + 1) * CH + 12);
+    ctx.lineTo(cv.width, (r + 1) * CH + 12);
+    ctx.stroke();
+  });
+  PHASES.forEach((p, r) => {
+    for (let i = 0; i < 6; i++) cell(ROLES[i], i, p, i * CW, 14 + r * CH);
+  });
+  // 列底：角色名 + 光效名
+  ctx.textAlign = 'center';
+  PHASES.forEach((p, r) => {
+    for (let i = 0; i < 6; i++) {
+      const cx = i * CW + CX + 26;
+      const by = 14 + r * CH + CH - 24;
+      ctx.fillStyle = '#7d94ab';
+      ctx.font = '10px system-ui';
+      ctx.fillText(NAMES[i], cx, by);
+      ctx.fillStyle = HUES[i];
+      ctx.font = '10px ui-monospace,monospace';
+      ctx.fillText(EFFECT_NAMES[i], cx, by + 12);
+    }
+  });
+}
+
+function boot() {
+  if (!ready()) { requestAnimationFrame(boot); return; }
+  paint();
+  document.title = 'READY';
+}
+boot();
+</script>
+</body>
+</html>
