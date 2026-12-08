@@ -46,6 +46,11 @@ class Checks(unittest.TestCase):
         a.submit(p,5,0,0,False,40.5); a.step(40.5,0)
         self.assertEqual(x.hp,0)
 
+    def test_feature_registry_no_crates_switch(self):
+        from rules.features import make_features
+        self.assertEqual([rule.key for rule in make_features()],["crates","regen"])
+        self.assertEqual([rule.key for rule in make_features(no_crates=True)],["regen"])
+
     def test_room_capacity_and_http(self):
         a=Arena()
         with ArenaServer(("127.0.0.1",0),handler_class(a,["192.168.1.23"])) as server:
