@@ -19,6 +19,7 @@ const shortcuts = {ArrowUp:'up', KeyW:'up', ArrowDown:'down', KeyS:'down',
 const sprites = Array.from({length:6}, (_, i) => image('/assets/fighter-'+i+'.png'));
 const ground = image('/assets/arena.jpg');
 const keys = new Set();
+const touch = {x:0, y:0};   // 触屏摇杆方向，与键盘方向合并后一起发给服务端
 const poses = new Map();
 let roles = [], teams = {}, players = [], state = null, reached = 0;
 let player = null, revision = 0, generation = 0, attackQueued = false, dashQueued = false, seq = 0;
@@ -44,6 +45,9 @@ function persist(){
 }
 function dropControls(){
   keys.clear();attackQueued=false;dashQueued=false;
+  touch.x=touch.y=0;
+  const knob=$('touch-knob');
+  if(knob)knob.style.transform='';
 }
 function joinState(identity, resume=0){
   generation++;
@@ -60,9 +64,9 @@ function joinState(identity, resume=0){
 }
 function formControls(){
  const active=dir=>[...keys].some(code=>shortcuts[code]===dir);
- const x=Number(active('right'))-Number(active('left'));
- const y=Number(active('down'))-Number(active('up'));
- return [x,y];
+ const x=Number(active('right'))-Number(active('left'))+touch.x;
+ const y=Number(active('down'))-Number(active('up'))+touch.y;
+ return [Math.max(-1,Math.min(1,x)),Math.max(-1,Math.min(1,y))];
 }
 
 async function poll(){
@@ -191,7 +195,48 @@ function buildRoles(){
   }
 }
 
+function initTouch(){
+  const stick=$('touch-stick'), knob=$('touch-knob');
+  if(!stick||!knob)return;
+  let pointer=null;
+  const apply=e=>{
+    const box=stick.getBoundingClientRect();
+    const cx=box.left+box.width/2, cy=box.top+box.height/2;
+    const max=Math.max(1,box.width/2-26);
+    const dx=e.clientX-cx, dy=e.clientY-cy;
+    const length=Math.hypot(dx,dy)||1;
+    const k=Math.min(1,max/length);
+    knob.style.transform='translate('+(dx*k).toFixed(1)+'px,'+(dy*k).toFixed(1)+'px)';
+    const nx=dx/max, ny=dy/max, dead=.3;
+    touch.x=Math.abs(nx)>dead?Math.sign(nx):0;
+    touch.y=Math.abs(ny)>dead?Math.sign(ny):0;
+  };
+  const release=()=>{
+    pointer=null;touch.x=touch.y=0;knob.style.transform='';
+  };
+  stick.addEventListener('pointerdown',e=>{
+    if(pointer!==null)return;
+    pointer=e.pointerId;
+    stick.setPointerCapture(e.pointerId);
+    e.preventDefault();
+    apply(e);
+  });
+  stick.addEventListener('pointermove',e=>{
+    if(e.pointerId===pointer){e.preventDefault();apply(e);}
+  });
+  for(const type of ['pointerup','pointercancel','lostpointercapture'])
+    stick.addEventListener(type,release);
+  const press=attack=>e=>{
+    e.preventDefault();e.stopPropagation();
+    if(!player||!['combat','match'].includes(state?.mode)||state.finished)return;
+    if(attack)attackQueued=true;else dashQueued=true;
+  };
+  $('touch-attack').addEventListener('pointerdown',press(true));
+  $('touch-dash').addEventListener('pointerdown',press(false));
+}
+
 function initPlayer(){
+  initTouch();
   try{
     const saved=JSON.parse(sessionStorage.getItem('arena-class')||'null');
     if(saved?.token)joinState(saved,Number(saved.seq)||0);
@@ -246,6 +291,7 @@ function eventText(e){
   if(e.kind==='dash')return e.player+' 闪避位移 {dx:'+e.dx+', dy:'+e.dy+'}';
   if(e.kind==='hit')return e.player+' 命中 '+e.target+' · 距离 '+e.distance+' · 对方生命值 '+e.hp+' · 当前 '+e.score+' 分';
   if(e.kind==='miss')return e.player+' 攻击未命中 · 范围内没有可命中的角色';
+  if(e.kind==='regen')return e.player+' 自然回复 +'+e.amount+' 点生命值 · 当前 '+e.hp;
   if(e.kind==='mode')return '教师切换到 '+e.label;
   return '本轮结束，服务端已保留本轮结果';
 }
