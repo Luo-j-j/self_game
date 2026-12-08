@@ -85,6 +85,13 @@ function visual(event, now){
     ctx.beginPath();ctx.moveTo(8,-32);ctx.quadraticCurveTo(76,-35,82,-3);
     ctx.quadraticCurveTo(71,25,10,31);ctx.quadraticCurveTo(71,7,62,-9);
     ctx.quadraticCurveTo(50,-26,8,-32);ctx.fill();
+  }else if(kind==='heal'){
+    ctx.shadowColor='#8cf0b0';ctx.shadowBlur=14;
+    ctx.strokeStyle='#a8ffc9';ctx.lineWidth=3;
+    circle(0,-8-t*18,9+t*16,3+t*7);ctx.stroke();
+    ctx.fillStyle='#c8ffdd';
+    ctx.fillRect(-1.5,-30-t*18,3,10);
+    ctx.fillRect(-6,-25.5-t*18,12,3);
   }else{
     ctx.strokeStyle='#fff5cf';ctx.lineWidth=4;ctx.beginPath();
     for(let i=0;i<6;i++){

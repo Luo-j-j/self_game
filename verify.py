@@ -3,6 +3,7 @@ from concurrent.futures import ThreadPoolExecutor
 from urllib.request import build_opener,ProxyHandler,Request
 from room import Arena
 from rules.loot import CrateRule
+from rules.regen import RegenRule
 from web import ArenaServer,handler_class
 
 class Checks(unittest.TestCase):
@@ -26,6 +27,29 @@ class Checks(unittest.TestCase):
         a.leave(p,4,"退出")
         self.assertEqual(json.loads(a._payload)["teams"][0],[1,"第 1 组",1])
         a.set_mode("match",5); self.assertEqual(sum(a.team_scores.values()),0)
+
+    def test_regen_interval_chance_and_cap(self):
+        rule=RegenRule(random.Random(7)); rule.chance=0.0
+        a=Arena([rule]); p,_=a.join("甲",0,0,1); x=a.players[p]
+        a.set_mode("match",0); a.step(0,0)
+        a.submit(p,1,0,0,False,10.1); a.step(10.1,0)
+        self.assertEqual(x.hp,100)
+        rule.chance=1.0; x.hp=50
+        a.submit(p,2,0,0,False,10.2); a.step(10.2,0)
+        self.assertEqual(x.hp,50)
+        a.submit(p,3,0,0,False,20.3); a.step(20.3,0)
+        self.assertEqual(x.hp,52)
+        x.hp=99
+        a.submit(p,4,0,0,False,30.4); a.step(30.4,0)
+        self.assertEqual(x.hp,100)
+        x.hp=0; x.revive_at=1e9
+        a.submit(p,5,0,0,False,40.5); a.step(40.5,0)
+        self.assertEqual(x.hp,0)
+
+    def test_feature_registry_no_crates_switch(self):
+        from rules.features import make_features
+        self.assertEqual([rule.key for rule in make_features()],["crates","regen"])
+        self.assertEqual([rule.key for rule in make_features(no_crates=True)],["regen"])
 
     def test_room_capacity_and_http(self):
         a=Arena()
