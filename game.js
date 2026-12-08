@@ -246,6 +246,7 @@ function eventText(e){
   if(e.kind==='dash')return e.player+' 闪避位移 {dx:'+e.dx+', dy:'+e.dy+'}';
   if(e.kind==='hit')return e.player+' 命中 '+e.target+' · 距离 '+e.distance+' · 对方生命值 '+e.hp+' · 当前 '+e.score+' 分';
   if(e.kind==='miss')return e.player+' 攻击未命中 · 范围内没有可命中的角色';
+  if(e.kind==='regen')return e.player+' 自然回复 +'+e.amount+' 点生命值 · 当前 '+e.hp;
   if(e.kind==='mode')return '教师切换到 '+e.label;
   return '本轮结束，服务端已保留本轮结果';
 }
