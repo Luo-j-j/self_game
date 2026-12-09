@@ -1,12 +1,24 @@
-"""扩展机制：角色每 10 秒有 50% 的概率恢复 2 点生命值。"""
+"""生命回复机制（沿用 develop 上已合并的同学实现）。
+
+原实现：角色每 10 秒判定一次，50% 概率恢复 2 点生命，上限写死 100
+（对应原版"全员 100 血"）。本版每角色血量 180~260，风格上还要和补给、
+技能回血共存，所以只改了两处：
+
+1. 上限取 ``p.max_hp``，不再是 100；
+2. 间隔/概率/回复量移到 ``config``，改节奏不用翻规则文件。
+
+判定节奏、随机源、事件名、光效名一律保持原样，避免改变同学验证过的手感。
+"""
 import random
+
+from config import REGEN_INTERVAL, REGEN_CHANCE, REGEN_HEAL
+
 
 class RegenRule:
     key = "regen"
-    interval = 10.0   # 秒：每名角色各自的判定间隔，从加入/开局的第一次 tick 算起
-    chance = 0.5      # 单次判定触发恢复的概率
-    heal = 2          # 生命值：单次恢复量
-    cap = 100         # 生命值：恢复上限，与 Player.hp 初始值保持一致
+    interval = REGEN_INTERVAL
+    chance = REGEN_CHANCE
+    heal = REGEN_HEAL
 
     def __init__(self, rng=None):
         self.rng = rng or random.Random()
@@ -27,17 +39,20 @@ class RegenRule:
             if now < due:
                 continue
             self.next_heal[p.id] = now + self.interval
-            if not p.hp or p.hp >= self.cap:
+            # 只有活着且没满血的人才判定：倒地等人复活时不该偷偷回血。
+            if not p.hp or p.hp >= p.max_hp:
                 continue
             if self.rng.random() >= self.chance:
                 continue
-            amount = min(self.heal, self.cap - p.hp)
+            amount = min(self.heal, p.max_hp - p.hp)
             p.hp += amount
             arena.effect("heal", now, p.x, p.y, p.role)
             arena.event("regen", player=p.name, amount=amount, hp=p.hp)
 
     def on_attack(self, arena, player, now):
+        # 保留原实现的占位返回：不拦截攻击，只是让机制表里有一致的接口。
         return False
 
-    def snapshot(self):
+    def snapshot(self, now=None):
+        # 回复没有场上实体可看，快照留空（与箱子/补给/加速带不同）。
         return {}

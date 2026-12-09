@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>多局观战 · 局域网擂台</title>
+<link rel="stylesheet" href="/style.css">
+<script type="module" src="/screen.js"></script>
+</head>
+<body>
+<header class="hud">
+  <div class="nameplate"><h1>多局观战</h1><p id="screen-stage">正在读取对局…</p></div>
+  <div class="room-count"><span>进行中</span><strong id="screen-count">0</strong></div>
+  <div class="timer"><span id="screen-caption">当前对局</span><strong id="screen-round">—</strong></div>
+  <div class="ranking"><span>比分</span><ol id="screen-score"></ol></div>
+</header>
+<main>
+  <div id="match-tabs" class="mode-row" style="margin:10px 16px 0"></div>
+  <section class="field" aria-label="决斗观战画面">
+    <canvas id="world" width="1600" height="806" aria-label="俯视擂台，实时观战"></canvas>
+  </section>
+</main>
+</body>
+</html>

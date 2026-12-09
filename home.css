@@ -1,0 +1,165 @@
+*{box-sizing:border-box}
+:root{--bg:#0d1420;--card:#151f30;--line:#26354a;--text:#e8f1ff;--muted:#8fa4c0;--accent:#4fd1c5;--accent2:#f6ad55;--danger:#fc8181;--red:#ff6b6b;--blue:#5b9dff}
+body{margin:0;background:radial-gradient(1000px 480px at 12% -8%,#1b3050 0%,transparent 60%),var(--bg);color:var(--text);font:14px/1.5 "Microsoft YaHei",system-ui,sans-serif;min-height:100vh}
+.app{max-width:620px;margin:0 auto;padding:24px 18px 40px}
+.topbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px}
+.brand{display:flex;align-items:center;gap:12px}
+.logo{display:grid;place-items:center;width:46px;height:46px;border-radius:13px;background:linear-gradient(135deg,var(--accent),#2b6cb0);font-size:24px;font-weight:800;color:#08131f;box-shadow:0 6px 22px #2b6cb055}
+.brand h1{margin:0;font-size:20px}.brand p{margin:0;color:var(--muted);font-size:12px}
+.pill{display:flex;align-items:center;gap:7px;padding:7px 13px;border:1px solid var(--line);border-radius:999px;background:#ffffff08;font-size:12px;color:var(--muted)}
+.pill i{width:8px;height:8px;border-radius:50%;background:var(--muted)}
+.pill.on i{background:#4ade80;box-shadow:0 0 10px #4ade80}.pill.off i{background:var(--danger)}
+.card{background:linear-gradient(180deg,#17233a,#131d2e);border:1px solid var(--line);border-radius:16px;padding:20px;box-shadow:0 10px 30px #0004;margin-bottom:16px}
+.card-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.card h2{margin:0;font-size:17px}
+.quiet{color:var(--muted);font-size:12px;margin:4px 0 14px}
+.badge{padding:4px 10px;border-radius:999px;background:#ffffff12;font-size:11px;color:var(--muted)}
+.badge.soft{background:#4fd1c522;color:#7fefe4}
+.btn{border:1px solid var(--line);background:#ffffff0d;color:var(--text);padding:9px 16px;border-radius:10px;cursor:pointer;font-size:13px;transition:.15s}
+.btn:hover:not(:disabled){border-color:var(--accent);background:#ffffff16}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.primary{background:linear-gradient(135deg,var(--accent),#2b6cb0);border-color:transparent;color:#07131e;font-weight:700}
+.btn.primary:hover:not(:disabled){filter:brightness(1.1)}
+.btn.tiny{padding:5px 12px;font-size:12px}
+.btn.wide{width:100%;margin-top:8px}
+.input{width:100%;padding:11px 13px;border-radius:10px;border:1px solid var(--line);background:#0d1726;color:var(--text);font:inherit}
+.input:focus{outline:none;border-color:var(--accent)}
+.input[readonly]{background:#111c2c;color:#c4f9ff;border-color:#3a5673;cursor:default}
+.input[readonly]:focus{border-color:#3a5673;box-shadow:none}
+.msg{min-height:18px;margin:10px 0 0;font-size:12px;color:var(--accent2)}
+.enter-row,.join-code-row{display:flex;gap:10px}
+.enter-row .input,.join-code-row .input{flex:1;min-width:0}
+.rules{margin:14px 0 0;padding-left:20px;color:var(--muted);font-size:12px}
+.rules li{margin:4px 0}
+.code-box{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px dashed var(--accent);border-radius:11px;background:#4fd1c50d}
+.code-box span{color:var(--muted);font-size:12px}
+.code-box code{font-size:22px;font-weight:800;letter-spacing:3px;color:var(--accent);flex:1}
+.join-code-row{margin-top:12px}
+.squad-list{list-style:none;margin:14px 0 0;padding:0;display:flex;flex-direction:column;gap:7px}
+.squad-list li{display:flex;align-items:center;gap:10px;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:#ffffff06}
+.squad-list .tag{width:22px;height:22px;border-radius:6px;display:grid;place-items:center;font-size:11px;font-weight:700;background:#ffffff12;color:var(--muted)}
+.squad-list .tag.leader{background:#4fd1c522;color:#7fefe4}
+.squad-list .who{flex:1}
+.squad-list .me{color:var(--accent);font-size:11px}
+.match-actions{margin-top:16px}
+.foot{text-align:center;color:#5d7391;font-size:11px;margin-top:20px}
+/* 自定义房间 */
+.room-entry{margin-top:10px}
+.btn.danger{border-color:#fc818155;color:#fc8181}
+.btn.danger:hover:not(:disabled){border-color:var(--danger);background:#fc818119}
+.teams{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}
+.team-col h3{margin:0 0 8px;font-size:13px;font-weight:700}
+.team-col h3 span{font-size:11px;color:var(--muted);font-weight:400}
+.team-col h3.red{color:var(--red)}.team-col h3.blue{color:var(--blue)}
+.seat-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.seat{min-height:38px;display:flex;align-items:center;gap:6px;padding:7px 9px;border:1px solid var(--line);border-radius:9px;background:#ffffff06;font-size:12px}
+.seat.empty{color:#6d83a1;border-style:dashed;background:transparent}
+.seat.bot{background:#4fd1c50c;border-color:#4fd1c544}
+.seat.mine{border-color:var(--accent)}
+.seat-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.seat-tag,.seat-me{font-size:10px;color:var(--muted)}
+.seat-me{color:var(--accent)}
+.seat .btn.tiny{padding:3px 7px;font-size:11px}
+.room-actions{display:flex;gap:8px;margin-top:16px;flex-wrap:wrap}
+.room-actions .btn{flex:1;min-width:110px}
+.config-panel{margin-top:16px;border-top:1px solid var(--line);padding-top:14px}
+.config-panel h3{margin:0;font-size:15px}
+.config-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:12px 0}
+.config-grid label{display:flex;flex-direction:column;gap:4px;font-size:11px;color:var(--muted)}
+.config-grid .input{padding:8px 10px;font-size:13px}
+@media(max-width:520px){.teams{grid-template-columns:1fr}.config-grid{grid-template-columns:1fr}}
+@media(max-width:480px){.enter-row,.join-code-row{flex-direction:column}}
+
+/* ===== 竞技场统一皮肤：深灰石砖 + 熔岩 + 青水晶 ===== */
+:root{--lava:#ff7a3d;--lava-hot:#ffb454;--crystal:#78e8f1;--stone:#1b2029}
+html{min-height:100%}
+body{min-height:100vh;background:linear-gradient(rgba(0,0,0,.22) 2px,transparent 2px) 0 0/48px 24px,linear-gradient(90deg,rgba(0,0,0,.22) 2px,transparent 2px) 0 0/48px 24px,radial-gradient(circle at 3% 5%,rgba(120,232,241,.16),transparent 14%),radial-gradient(circle at 97% 5%,rgba(120,232,241,.16),transparent 14%),radial-gradient(circle at 3% 95%,rgba(120,232,241,.16),transparent 14%),radial-gradient(circle at 97% 95%,rgba(120,232,241,.16),transparent 14%),radial-gradient(ellipse at 50% 0%,rgba(255,110,50,.20),transparent 42%),radial-gradient(ellipse at 50% 100%,rgba(255,110,50,.20),transparent 42%),linear-gradient(180deg,#202632,#171c25);background-attachment:fixed}
+body::before,body::after{content:'';position:fixed;inset:0;pointer-events:none}
+body::before{z-index:60;border-top:3px solid rgba(255,140,70,.5);border-bottom:3px solid rgba(255,140,70,.5);box-shadow:inset 0 0 26px rgba(255,105,45,.18),inset 0 0 80px rgba(255,90,35,.10)}
+body::after{z-index:61;background:radial-gradient(circle at 24px 24px,rgba(120,232,241,.95) 0 3px,rgba(120,232,241,.22) 5px,transparent 13px),radial-gradient(circle at calc(100% - 24px) 24px,rgba(120,232,241,.95) 0 3px,rgba(120,232,241,.22) 5px,transparent 13px),radial-gradient(circle at 24px calc(100% - 24px),rgba(120,232,241,.95) 0 3px,rgba(120,232,241,.22) 5px,transparent 13px),radial-gradient(circle at calc(100% - 24px) calc(100% - 24px),rgba(120,232,241,.95) 0 3px,rgba(120,232,241,.22) 5px,transparent 13px)}
+.topbar{border-bottom:2px solid var(--lava);background:linear-gradient(180deg,#1d2b40,#101827)}
+.card{background:linear-gradient(180deg,#182232ee,#111a28f2);border:1px solid #3a5673;border-top:2px solid var(--lava);box-shadow:0 12px 30px #0007,inset 0 0 24px rgba(120,232,241,.05)}
+.btn{background:linear-gradient(180deg,#1d2c42,#16233a);border:1px solid #3f5c7d}
+.btn:hover:not(:disabled){border-color:var(--crystal);box-shadow:0 0 12px rgba(120,232,241,.25)}
+.btn.primary{background:linear-gradient(135deg,var(--crystal),var(--crystal-deep));border-color:transparent;color:#07131e}
+.btn.primary:hover:not(:disabled){box-shadow:0 0 18px rgba(120,232,241,.45)}
+.input,.code-box{background:#0d1726;border-color:#3a5673}
+.code-box{border-style:dashed;border-color:var(--crystal)}
+/* 玩家账号 */
+.top-right{display:flex;align-items:center;gap:8px}
+.acct-pill i{background:#5d7391}.acct-pill.on i{background:#4ade80;box-shadow:0 0 10px #4ade80}
+.acct-pill.on{border-color:#4ade8066;color:#bbf7d0}
+.acct-pill.clickable{cursor:pointer;user-select:none}
+.acct-pill.clickable:hover{border-color:var(--crystal);box-shadow:0 0 12px rgba(120,232,241,.25)}
+.acct-head-actions{display:flex;align-items:center;gap:8px}
+.acct-info{margin-top:12px;padding:11px 13px;border:1px solid var(--crystal);border-radius:9px;background:#0d1726}
+.acct-info code{font:800 17px Consolas,monospace;letter-spacing:2px;color:var(--crystal)}
+.acct-info p{margin:2px 0}
+.invite-banner{margin-bottom:16px;padding:13px 15px;border:1px solid var(--crystal);border-left:4px solid var(--crystal);border-radius:10px;background:linear-gradient(135deg,#78e8f11a,#2b6cb01a)}
+.invite-banner b{color:#c4f9ff}.invite-banner .btn{margin-top:9px;margin-right:8px}
+
+/* ===== 账号中心 ===== */
+.acct-id-row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.acct-id-row .field-label{margin:0}
+.acct-tabs{display:flex;gap:6px;margin:14px 0 9px;border-bottom:1px solid #3a5673}
+.acct-tab{border:0;border-bottom:2px solid transparent;background:transparent;color:var(--muted);border-radius:0;padding:7px 12px;cursor:pointer;font-size:13px}
+.acct-tab.on{color:#c4f9ff;border-bottom-color:var(--crystal)}
+.acct-tab:hover{color:#fff}
+.acct-tab{display:inline-flex;align-items:center;gap:5px}
+.tab-badge{min-width:17px;height:17px;padding:0 4px;border-radius:999px;background:var(--lava);color:#1a1008;font:800 10px/17px Consolas,monospace;text-align:center}
+.request-subtitle{margin:12px 0 7px;font-size:12px;color:var(--crystal);font-weight:700}
+.acct-pane{min-height:60px}
+.contact-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;max-height:220px;overflow:auto}
+.contact-list li{display:flex;align-items:center;gap:9px;padding:8px 10px;border:1px solid #3a5673;border-radius:8px;background:#ffffff06;font-size:13px}
+.contact-list .dot{width:8px;height:8px;border-radius:50%;background:#5d7391;flex:none}
+.contact-list .dot.online{background:#4ade80;box-shadow:0 0 8px #4ade80}
+.contact-list .who{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.contact-list .who small{display:block;color:var(--muted);font-size:11px}
+.contact-list .state{color:var(--muted);font-size:11px}
+.contact-list .state.online{color:#86efac}
+.contact-list .btn{padding:4px 10px;font-size:12px}
+.contact-list .btn.danger{border-color:#fc818155;color:#fc8181}
+.empty-hint{padding:14px;text-align:center;color:var(--muted);font-size:12px;border:1px dashed #3a5673;border-radius:8px}
+.friend-result{margin-top:10px;padding:10px;border:1px solid #3a5673;border-radius:9px;background:#0d1726}
+.friend-result .quiet{margin:8px 0 0}
+.friend-result .btn{margin-top:8px}
+.friend-result .contact-list{max-height:none}
+.history-summary{display:flex;gap:14px;padding:9px 12px;margin-bottom:8px;border:1px solid #3a5673;border-radius:8px;background:#0d1726;font-size:13px}
+.history-summary b{color:var(--crystal);font-size:16px}
+.history-list .win{border-left:3px solid #4ade80}
+.history-list .lose{border-left:3px solid var(--lava)}
+
+/* ===== 好友邀请侧边栏（全局可折叠） ===== */
+.invite-sidebar{--invite-w:330px;position:fixed;inset:0;z-index:50;pointer-events:none}
+.invite-handle{position:fixed;right:0;top:50%;transform:translateY(-50%);z-index:52;display:flex;flex-direction:column;align-items:center;gap:8px;width:40px;min-height:142px;padding:14px 0;border:1px solid var(--lava);border-right:0;border-radius:12px 0 0 12px;background:linear-gradient(180deg,#1d2c42,#101827);color:#c4f9ff;box-shadow:-6px 0 20px #0009;cursor:pointer;pointer-events:auto;transition:right .22s,box-shadow .22s}
+.invite-handle:hover{box-shadow:-6px 0 26px rgba(255,122,61,.45)}
+.invite-handle-text{writing-mode:vertical-rl;letter-spacing:3px;font-size:12px;font-weight:700}
+.invite-count{min-width:20px;height:20px;padding:0 5px;border-radius:999px;background:var(--lava);color:#1a1008;font:800 11px/20px Consolas,monospace;text-align:center}
+.invite-panel{position:fixed;top:0;right:0;bottom:0;z-index:51;width:var(--invite-w);max-width:calc(100vw - 42px);padding:18px 16px;overflow:auto;background:linear-gradient(180deg,#182232f5,#111a28f7);border-left:2px solid var(--lava);box-shadow:-14px 0 34px #0009;transform:translateX(110%);visibility:hidden;transition:transform .22s,visibility .22s;pointer-events:none}
+.invite-sidebar.open .invite-panel{transform:translateX(0);visibility:visible;pointer-events:auto}
+.invite-sidebar.open .invite-handle{right:var(--invite-w)}
+.invite-panel .card-head h2{font-size:16px}
+.invite-panel .card-head .btn{flex:none}
+.invite-panel .quiet{margin:6px 0 12px}
+.invite-subtitle{margin:16px 0 8px;font-size:13px;color:#c4f9ff}
+.invite-card{display:flex;align-items:center;gap:9px;padding:9px 11px;margin-bottom:8px;border:1px solid var(--crystal);border-left:4px solid var(--crystal);border-radius:8px;background:linear-gradient(135deg,#78e8f11a,#2b6cb01a);font-size:13px}
+.invite-card .who{flex:1;min-width:0}
+.invite-card code{color:var(--crystal);font-weight:700}
+.invite-card .btn{padding:4px 10px;font-size:12px}
+@media(max-width:520px){.invite-sidebar{--invite-w:min(330px,calc(100vw - 42px))}.invite-panel{padding:16px 12px}.invite-panel .quiet{font-size:12px}.invite-panel .card-head{justify-content:flex-start;gap:10px}}
+
+/* ===== 大厅内嵌观战 ===== */
+.spectate-tabs{display:flex;flex-wrap:wrap;gap:7px;margin:4px 0 12px}
+.spectate-tabs .btn{padding:6px 11px;font-size:12px}
+.spectate-tabs .quiet{padding:4px 0}
+.spectate-stage{position:relative;width:100%;aspect-ratio:1600/806;border:1px solid var(--crystal);border-radius:10px;overflow:hidden;background:#0d1726;box-shadow:inset 0 0 30px rgba(120,232,241,.08)}
+.spectate-stage canvas{display:block;width:100%;height:100%}
+.spectate-info{display:flex;justify-content:space-between;gap:10px;margin-top:10px;font-size:12px;color:var(--muted)}
+.spectate-info span:first-child{color:#c4f9ff;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.spectate-info span:nth-child(2){color:var(--crystal)}
+@media(max-width:520px){.spectate-info{flex-wrap:wrap}}
+
+/* 禁用按钮：灰底浅字，避免半透明把深色字压黑；补齐主题渐变变量 */
+:root{--crystal-deep:#2b6cb0}
+button:disabled,.btn:disabled{opacity:1;cursor:default;background:#2a3446;border-color:#465b78;color:#cbd8ea;box-shadow:none;filter:none}
+.btn.primary:disabled{background:#2a3446!important;border-color:#465b78;color:#cbd8ea!important}

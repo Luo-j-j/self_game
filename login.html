@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>教师后台登录 · 局域网擂台</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body style="display:grid;place-items:center;min-height:100vh">
+<main style="position:relative;z-index:2;width:min(420px,calc(100% - 28px));padding:22px;background:linear-gradient(180deg,#182232f2,#111a28f5);border:1px solid #3a5673;border-top:2px solid #ff7a3d;border-radius:12px;box-shadow:0 16px 36px #080b14b0,inset 0 0 24px rgba(120,232,241,.05)">
+  <h1 style="font-size:24px;margin-bottom:4px;border-left:3px solid #ff7a3d;padding-left:10px">教师后台</h1>
+  <p class="quiet" style="margin-bottom:18px">登录后管理教学模式、课堂成员与所有对局。</p>
+  <form id="login-form">
+    <p class="quiet">账号</p>
+    <input id="username" class="input" autocomplete="username" value="">
+    <p class="quiet" style="margin-top:10px">密码</p>
+    <input id="password" class="input" type="password" autocomplete="current-password">
+    <p id="login-msg" class="notice" role="status"></p>
+    <button class="accent" style="width:100%;padding:10px" type="submit">登录后台</button>
+  </form>
+  <p class="quiet" style="margin-top:14px">默认账号 teacher，密码 123456。可在 config.py 或环境变量中修改。</p>
+  <p style="margin-top:10px"><a href="/home">返回决斗大厅</a></p>
+</main>
+<script type="module" src="/login.js"></script>
+</body>
+</html>
