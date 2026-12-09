@@ -4,7 +4,8 @@ import {startRenderer} from './render.js';
 
 const $ = id => document.getElementById(id);
 const teacher = location.pathname === '/teacher';
-const playerPage = location.pathname === '/';
+// 根路径现在是决斗大厅（web.py 路由），课堂练习页在 /play；也认 /game，方便旧链接。
+const playerPage = location.pathname === '/play' || location.pathname === '/game';
 const canvas = $('world');
 const ctx = canvas.getContext('2d', {alpha:false});
 const size = {w:1600, h:806};
@@ -13,7 +14,7 @@ const modes = {
   move:['同步移动','用 WASD 移动。攻击和闪避在此阶段关闭。'],
   combat:['命中练习','先在距离外攻击，再靠近测试扣血。'],
   training:['训练场','自由测试技能与数值：假人可调、能量常满、免冷却、实时倍率。'],
-  match:['全班对战','90 秒计时，练习分清零。击倒得 1 分。']
+  match:['全班对战','30 人大乱斗：限时 2 分钟，练习分清零。击倒得 1 分。']
 };
 let trainingDefaults = null;
 let duelToken = null, duelInfo = null, duelPickedRole = null, duelPhase = '', duelReturning = false;
@@ -241,6 +242,14 @@ function hud(){
   $('stage-name').textContent=isDuel?'3v3 决斗':(modes[state.mode]?.[0]||'擂台');
   $('clock').textContent=state.seconds===null?'—':formatSeconds(state.seconds);
   $('timer-caption').textContent=isDuel?'回合制 · 先胜 4 回合':state.mode==='match'?(state.finished?'本轮已结束':'本轮剩余'):'课堂练习';
+  // 教师台的乱斗面板：人数与倒计时跟着状态走，开局/结束都看这里
+  const brawl=$('brawl-status');
+  if(brawl){
+    const phase=state.mode==='match'
+      ?(state.finished?'本轮已结束 · 可再开一轮':'进行中 · 剩余 '+formatSeconds(state.seconds??0))
+      :(modes[state.mode]?.[0]||'未开始');
+    brawl.textContent='场上 '+players.length+' / '+limit+' 人 · '+phase;
+  }
   $('rank-caption').textContent=isDuel?'红蓝比分':state.mode==='match'?'小组积分前三':'小组练习积分';
   if(isDuel&&state.duel){
     const duel=state.duel;
@@ -434,6 +443,13 @@ function initDuel(){
   $('duel-pick').hidden=false;
   $('welcome').hidden=false;
   document.body.classList.remove('playing');
+  // 决斗页不经过 initPlayer，退出按钮要单独绑：先解除大厅席位（对局中会让本局 abort），再回大厅。
+  $('leave').onclick=async ()=>{
+    $('leave').disabled=true;
+    $('duel-pick-msg').textContent='正在退出，返回大厅…';
+    try{await request('/api/duel_action',{token:duelToken,action:'leave'})}catch{}
+    location.replace('/');
+  };
   $('duel-confirm').onclick=async ()=>{
     if(duelPickedRole==null)return;
     $('duel-confirm').disabled=true;
@@ -461,6 +477,10 @@ function prefillIdentity(){
   if(role!==null&&Number.isInteger(Number(role))&&Number(role)>=0&&Number(role)<roles.length){
     const radio=$('role-list').querySelector(`input[name="role"][value="${role}"]`);
     if(radio)radio.checked=true;
+  }
+  // 从大厅「30 人大乱斗」点进来时带 brawl=1：身份已预填，直接进场，学生不用再点一次「加入」
+  if(params.get('brawl')==='1'&&!player&&roles.length&&$('alias').value&&$('team').value){
+    try{$('join-form').requestSubmit();}catch{$('join').click();}
   }
 }
 
@@ -600,6 +620,8 @@ function initPlayer(){
     }catch(error){$('join-error').textContent=error.message}
     finally{$('join').disabled=!roles.length}
   });
+  // 退出房间＝离场并回决斗大厅。留在练习页只会看到一张“未加入”的表单，学生以为没退出去。
+  const backToLobby=()=>{if(playerPage)location.replace('/')};
   $('leave').onclick=async ()=>{
     if(!player)return;
     const prior=player;
@@ -607,8 +629,9 @@ function initPlayer(){
     try{
       await request('/api/leave',{token:prior.token});
       if(player?.id===prior.id)joinState(null);
+      backToLobby();
     }catch(error){
-      if(error.status===401)joinState(null);
+      if(error.status===401){joinState(null);backToLobby();}
       else connectNotice('退出请求还未送达。保留页面可重试。');
     }finally{$('leave').disabled=false}
   };

@@ -172,6 +172,24 @@ class Checks(unittest.TestCase):
         self.assertIn("body.playing .touch{display:flex}",css)
         self.assertIn("pointer:coarse",css)        # 只在触屏设备显示，桌面保持干净
 
+    def test_touch_stick_follows_stage_rotation(self):
+        """竖屏强制横置时舞台整体转了 90°，摇杆必须把屏幕位移换算回舞台坐标，否则推右会往下走。"""
+        src=Path("game.js").read_text("utf-8")
+        self.assertIn("const stageAngle=()=>{",src)
+        self.assertIn("const toLocal=(dx,dy,angle)=>{",src)
+        # 摇杆方向必须经过 toLocal 换算，直传屏幕位移就是老问题
+        self.assertIn("const [dx,dy]=toLocal(",src)
+        self.assertNotIn("const [dx,dy]=[e.clientX-",src)
+        # 换算要真的读舞台的矩阵，而不是写死 90 度
+        self.assertIn("matrix|matrix3d",src)
+        self.assertIn("Math.atan2(b,a)",src)
+        # 摇杆半径按布局尺寸算，rotate 后的 getBoundingClientRect 会把边宽算进去
+        self.assertIn("stick.clientWidth",src)
+        # 拇指按不准是常态：摇杆外面要有一圈接指范围
+        css=Path("style.css").read_text("utf-8")
+        self.assertIn(".touch-stick::before{content:\"\";position:absolute;inset:-18px",css)
+        self.assertIn("touch-action:none",css)
+
     def test_mobile_landscape_layout(self):
         """手机必须是横版：竖屏时整块舞台转 90°，上场后 HUD 收成一条、擂台铺满。"""
         html=Path("game.html").read_text("utf-8")
@@ -190,6 +208,108 @@ class Checks(unittest.TestCase):
         self.assertIn("transform:rotate(90deg)",css)
         self.assertIn("body.mobile-play .field{height:100%",css)
         self.assertIn("body.mobile-play .touch{display:flex",css)
+        # 台面尺寸不能再靠「body→stage→main→field」的百分比链：
+        # 有的 WebView 把 main 的高度按内容解析，field 会退回 50.375vw，手机上台只剩中间一条。
+        self.assertIn("body.mobile-play main{position:absolute",css)
+        self.assertIn("body.mobile-play #field.field{position:absolute",css)
+        self.assertGreater(css.index("body.mobile-play #field.field"),
+                           css.index("body.playing .field"),
+                           "手机台面的绝对定位规则必须排在 body.playing .field 之后")
+        # 旋转后的舞台尺寸由脚本按视口算像素给出，避开微信内置浏览器把工具条算进 100vh
+        self.assertIn("function sizeForcedStage(land){",src)
+        self.assertIn("stageRoot.style.width = h + 'px'",src)
+        self.assertIn("sizeForcedStage(land);",src)
+        self.assertIn("visualViewport",src)
+        # 画布必须按布局尺寸（clientWidth）取分辨率：
+        # 竖屏强制横置时元素被 rotate(90deg)，getBoundingClientRect 给的是旋转后包围盒（宽高互换），
+        # 擂台会按错误比例缩成屏幕中间一条。
+        view=Path("render.js").read_text("utf-8")
+        self.assertIn("canvas.clientWidth",view)
+        self.assertNotIn("const box=canvas.getBoundingClientRect();",view)
+
+    def test_student_root_opens_lobby(self):
+        """学生打开根地址应落到决斗大厅，课堂练习页挪到 /play，且各入口互相可达。"""
+        web=Path("web.py").read_text("utf-8")
+        self.assertIn('"/": ("home.html"',web)
+        self.assertIn('"/play": ("game.html"',web)
+        self.assertIn('"/home": ("home.html"',web)
+        self.assertIn('"/teacher": ("game.html"',web)
+        src=Path("game.js").read_text("utf-8")
+        self.assertIn("location.pathname === '/play'",src)      # 练习页要认出自己
+        self.assertNotIn("const playerPage = location.pathname === '/';",src)
+        home=Path("home.js").read_text("utf-8")
+        self.assertIn("'/play?duel='",home)                      # 匹配成功跳练习页，不能回根路径
+        self.assertNotIn("'/?duel='",home)
+        html=Path("home.html").read_text("utf-8")
+        self.assertIn('href="/play"',html)                       # 大厅顶部保留课堂练习入口
+        launcher=Path("launcher.js").read_text("utf-8")
+        # 登录器只做教师台 / 决斗大厅两个入口，练习页从大厅顶部进，不在登录器重复出现
+        self.assertIn("home:'home'",launcher)
+        self.assertNotIn("play:'play'",launcher)
+
+    def test_lobby_brawl_entry(self):
+        """大厅要有 30 人大乱斗入口：实时人数、昵称/小组/角色齐全，一键跳到 /play 自动进场。"""
+        html=Path("home.html").read_text("utf-8")
+        for node in ("brawl-view","brawl-count","brawl-phase","brawl-name",
+                     "brawl-team","brawl-role","btn-brawl-enter"):
+            self.assertIn('id="%s"'%node,html)
+        home=Path("home.js").read_text("utf-8")
+        self.assertIn("async function refreshBrawl() {",home)
+        self.assertIn("api('/api/state')",home)                 # 人数与状态来自同场擂台
+        self.assertIn("brawl: '1'",home)
+        self.assertIn("'/play?' + query.toString()",home)       # 点一下直接进练习页（乱斗场）
+        self.assertIn("setInterval(refreshBrawl, 3000)",home)
+        self.assertIn("'brawl-view'",home)                      # 进房/观战时收起，只留在主大厅
+        css=Path("home.css").read_text("utf-8")
+        self.assertIn(".brawl-form{display:grid",css)
+
+    def test_teacher_starts_brawl(self):
+        """乱斗的开始与结束只能在教师台：data-mode=match / join，面板显示人数与倒计时。"""
+        html=Path("game.html").read_text("utf-8")
+        self.assertIn('id="brawl-section"',html)
+        self.assertIn('id="brawl-status"',html)
+        self.assertLess(html.index('id="brawl-section"'),html.index('data-mode="match"'))
+        self.assertIn('data-mode="join"',html)
+        src=Path("game.js").read_text("utf-8")
+        self.assertIn("$('brawl-status')",src)
+        self.assertIn("进行中 · 剩余 ",src)
+        # 大厅点「进入乱斗」后带 brawl=1 直达，身份已预填就不再点「加入」
+        self.assertIn("params.get('brawl')==='1'",src)
+        self.assertIn("$('join-form').requestSubmit()",src)
+
+    def test_brawl_needs_teacher_and_runs_two_minutes(self):
+        """30 人大乱斗由教师台控制：学生调 /api/mode 必须被拒；开起来是限时 120 秒的同场混战。"""
+        from config import MATCH_SECONDS, MAX_PLAYERS, MODE_LABELS
+        self.assertEqual(MAX_PLAYERS,30)
+        self.assertEqual(MATCH_SECONDS,120)
+        self.assertIn("match",MODE_LABELS)
+        hub=MultiArena()
+        with ArenaServer(("127.0.0.1",0),handler_class(hub,["192.168.1.23"])) as server:
+            t=threading.Thread(target=server.serve_forever,daemon=True); t.start()
+            base=f"http://127.0.0.1:{server.server_port}"
+            def post(path,body,cookie=""):
+                headers={"Content-Type":"application/json"}
+                if cookie:headers["Cookie"]=cookie
+                req=Request(base+path,json.dumps(body).encode(),headers)
+                with build_opener(ProxyHandler({})).open(req,timeout=8) as r:
+                    return r.read()
+            # 学生没有教师会话，不能自己开局
+            with self.assertRaises(HTTPError) as caught:
+                post("/api/mode",{"mode":"match"})
+            self.assertIn(caught.exception.code,(401,403))
+            login=Request(base+"/api/login",
+                          json.dumps({"username":"teacher","password":"123456"}).encode(),
+                          {"Content-Type":"application/json"})
+            with build_opener(ProxyHandler({})).open(login,timeout=8) as r:
+                cookie=r.headers.get("Set-Cookie","").split(";")[0]
+            payload=json.loads(post("/api/mode",{"mode":"match"},cookie))
+            self.assertEqual(payload["mode"],"match")
+            self.assertEqual(payload["seconds"],MATCH_SECONDS)
+            self.assertFalse(payload["finished"])
+            # 教师点「结束并回到等待」后，倒计时清空
+            payload=json.loads(post("/api/mode",{"mode":"join"},cookie))
+            self.assertEqual(payload["mode"],"join")
+            self.assertIsNone(payload["seconds"])
 
     def test_combo_reached_from_strike(self):
         a=Arena([ComboRule()])
@@ -1041,7 +1161,10 @@ class Checks(unittest.TestCase):
                 with build_opener(ProxyHandler({})).open(req,timeout=8) as r:
                     return r.read()
             try:
-                self.assertIn(b"type=\"module\"",ask("/"))
+                # 学生拿到的 http://ip:port/ 直接进决斗大厅；课堂练习页在 /play
+                self.assertIn("擂台大厅".encode(),ask("/"))
+                self.assertIn(b"type=\"module\"",ask("/play"))
+                self.assertIn("擂台大厅".encode(),ask("/home"))
                 self.assertTrue(ask("/net.js"))
                 self.assertIn(f"192.168.1.23:{server.server_port}".encode(),ask("/api/room"))
                 info=json.loads(ask("/api/info"))
@@ -2193,7 +2316,21 @@ class FrontendDuelChecks(unittest.TestCase):
         with open("launcher.js", encoding="utf-8") as handle:
             cls.launcher_source = handle.read()
 
-    def test_baked_frames_reuse_original_sprite_pixels(self):
+    def test_leave_returns_to_lobby(self):
+        """点「退出房间」要离场并回决斗大厅，不能停在 /play 的未加入表单上。"""
+        src = self.source
+        # 常规玩家页：离场成功后统一走 backToLobby()，401（席位已不存在）同样回大厅。
+        self.assertIn("const backToLobby=()=>{if(playerPage)location.replace('/')};", src)
+        self.assertIn("backToLobby();", src)
+        player = src[src.index("function initPlayer()"):src.index("function eventText(")]
+        self.assertEqual(player.count("backToLobby();"), 2, "成功与 401 两条路径都要回大厅")
+        # 决斗页不经过 initPlayer，退出按钮必须单独绑：解除席位 + 回大厅。
+        duel = src[src.index("function initDuel()"):src.index("const DUEL_TEAM_NAMES")]
+        self.assertIn("$('leave').onclick", duel)
+        self.assertIn("action:'leave'", duel)
+        self.assertIn("location.replace('/')", duel)
+
+
         """逐帧 PNG 必须以原图像素为基底：头部区域应与原图逐像素一致。"""
         pairs = [("liang", 0), ("adi", 1), ("jaden", 2), ("luna", 3), ("huomian", 4), ("nalin", 5)]
         for role, idx in pairs:
@@ -2563,10 +2700,13 @@ class FrontendDuelChecks(unittest.TestCase):
         self.assertNotIn("renderQR", launcher)
         self.assertNotIn("buildIdentity", launcher)
         self.assertNotIn("renderAccount", launcher)
-        # 快速打开区只保留教师台与决斗大厅。
+        # 快速打开区只保留教师台与决斗大厅（课堂练习从大厅顶部进，登录器不再重复放按钮）。
         self.assertNotIn('data-target="player"', html)
         self.assertNotIn('data-target="screen"', html)
+        self.assertNotIn('data-target="play"', html)
         self.assertNotIn("player:'', screen:'screen'", launcher)
+        self.assertNotIn("play:'play'", launcher)
+        self.assertEqual(html.count('class="link-btn"'), 2)
         # 仅保留打开大厅时带入登录态。
         self.assertIn("function atoken()", launcher)
         self.assertIn("params.set('atoken', atoken())", launcher)
@@ -2712,15 +2852,16 @@ class FrontendDuelChecks(unittest.TestCase):
         with open("web.py", encoding="utf-8") as handle:
             web = handle.read()
         game = self.source
-        # 教学阶段其它模式、全屏观战、打开玩家页入口仍未恢复。
-        for mode in ('move', 'combat', 'match'):
+        # 教学阶段其它模式仍未恢复；大乱斗是教师台的新增玩法，单独占一组按钮。
+        for mode in ('move', 'combat'):
             self.assertNotIn('data-mode="%s"' % mode, html)
         self.assertNotIn('id="fullscreen"', html)
         self.assertNotIn('打开玩家页', html)
         self.assertNotIn("$('fullscreen').onclick", game)
-        # 训练场已恢复（只保留进入/退出两个按钮）。
-        self.assertEqual(html.count('data-mode='), 2)
+        # 训练场（进入/退出）+ 30 人大乱斗（开始/结束）共四组按钮。
+        self.assertEqual(html.count('data-mode='), 4)
         self.assertIn('data-mode="training"', html)
+        self.assertIn('data-mode="match"', html)
         for marker in ('id="training-section"', 'id="training-panel"',
                        'id="train-dummy-role"', 'id="train-hp"', 'id="train-stats-table"'):
             self.assertIn(marker, html)

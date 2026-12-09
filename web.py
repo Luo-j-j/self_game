@@ -46,8 +46,11 @@ def detect_ipv4():
 
 def handler_class(hub, addresses):
     files = {
-        "/": ("game.html", "text/html; charset=utf-8"),
+        # 学生拿到的是 http://ip:port/ 这个地址，所以根路径给大厅（账号登录 + 3v3 匹配）。
+        # 课堂练习页挪到 /play，从大厅顶部「课堂练习」进入。
+        "/": ("home.html", "text/html; charset=utf-8"),
         "/home": ("home.html", "text/html; charset=utf-8"),
+        "/play": ("game.html", "text/html; charset=utf-8"),
         "/teacher": ("game.html", "text/html; charset=utf-8"),
         "/screen": ("screen.html", "text/html; charset=utf-8"),
         "/login": ("login.html", "text/html; charset=utf-8"),

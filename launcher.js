@@ -104,6 +104,7 @@ document.querySelectorAll('.link-btn').forEach(btn => {
     if (!status?.running) { alert('请先启动擂台服务。'); return; }
     const useLan = $('use-lan').checked;
     const base = useLan ? ($('address-select').value || status.loopback) : status.loopback;
+    // 登录器只保留教师台与决斗大厅两个入口；课堂练习由大厅顶部进入，不在这里重复出现。
     const suffix = {teacher:'teacher', home:'home'}[btn.dataset.target] || '';
     const url = base + suffix;
     // 决斗大厅只带入账号登录态；大厅名称固定使用登录账号名。

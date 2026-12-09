@@ -73,7 +73,7 @@
     </div>
     <div class="teacher-grid">
       <div class="room-panel">
-        <h3>学生电脑登录地址</h3><p class="quiet">学生电脑连接同一个课堂路由器，用浏览器打开这个地址。</p>
+        <h3>学生电脑登录地址</h3><p class="quiet">学生电脑连接同一个课堂路由器，用浏览器打开这个地址：先到决斗大厅，点顶部「课堂练习」填昵称、小组、角色上场。</p>
         <div id="invite" hidden><label class="sr" for="lan-address">选择局域网地址</label><select id="lan-address"></select><label class="sr" for="join-address">学生电脑登录地址</label><input id="join-address" readonly><button type="button" id="copy-address">复制地址</button></div>
         <p class="quiet" id="invite-note"></p>
         <h3 style="margin-top:14px">进行中的对局</h3>
@@ -90,6 +90,17 @@
         <p id="http-log" class="mono"></p>
         <ol id="events" class="events" aria-label="服务端最近事件"></ol>
       </div>
+      <section id="brawl-section" class="admin-panel" aria-label="30 人大乱斗">
+        <div class="admin-head">
+          <h3>30 人大乱斗</h3>
+          <div class="admin-tools">
+            <button type="button" class="accent" data-mode="match">开始乱斗</button>
+            <button type="button" data-mode="join">结束并回到等待</button>
+          </div>
+        </div>
+        <p class="quiet">学生在「决斗大厅 → 30 人大乱斗」点进去到场，最多 30 人、6 个小组各 5 席。点「开始乱斗」后全员限时 2 分钟混战，按小组累计积分；结束可再开一轮。</p>
+        <p id="brawl-status" class="mono">场上 0 / 30 人 · 未开始</p>
+      </section>
       <section id="training-section" class="admin-panel" aria-label="训练场">
         <div class="admin-head">
           <h3>训练场</h3>

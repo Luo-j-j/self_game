@@ -67,8 +67,10 @@ async function api(path, body) {
 }
 
 function show(view) {
-  for (const id of ['enter-view', 'lobby-view', 'room-view', 'spectate-view', 'picking-view']) {
-    $(id).hidden = (id !== view);
+  const views = ['enter-view', 'lobby-view', 'room-view', 'spectate-view', 'picking-view', 'brawl-view'];
+  for (const id of views) {
+    // 乱斗卡片是主大厅的玩法入口，只跟着 enter-view 一起出现
+    $(id).hidden = (id !== view && !(view === 'enter-view' && id === 'brawl-view'));
   }
 }
 
@@ -215,7 +217,7 @@ async function refresh() {
       $('side-badge').textContent = s.match.side === 1 ? '红队' : '蓝队';
       $('side-badge').style.color = s.match.side === 1 ? '#ff6b6b' : '#5b9dff';
       $('pick-hint').textContent = '正在打开决斗页面…';
-      location.replace('/?duel=' + encodeURIComponent(token));
+      location.replace('/play?duel=' + encodeURIComponent(token));
       return;
     }
     if (s.room) {
@@ -947,6 +949,59 @@ for (const id of ['btn-open-spectator', 'btn-lobby-spectator', 'btn-room-spectat
 }
 $('btn-spectate-back').onclick = closeSpectator;
 
+/* ---------- 30 人大乱斗：大厅入口，开局与结束都由教师台控制 ---------- */
+const BRAWL_MODES = {join:'等待老师开局', move:'热身移动中', combat:'命中练习中',
+                     match:'大乱斗进行中', training:'训练场', duel:'3v3 决斗'};
+
+function fillBrawlPickers() {
+  const team = $('brawl-team');
+  if (!team.children.length && info?.teams) {
+    for (const [id, label] of Object.entries(info.teams)) {
+      const option = document.createElement('option');
+      option.value = id; option.textContent = label; team.append(option);
+    }
+  }
+  const role = $('brawl-role');
+  if (!role.children.length && info?.roles) {
+    info.roles.forEach((row, i) => {
+      const option = document.createElement('option');
+      option.value = i; option.textContent = row[0] + ' · ' + row[1];
+      role.append(option);
+    });
+  }
+  if (!$('brawl-name').value && lobbyName()) $('brawl-name').value = lobbyName().slice(0, 9);
+}
+
+async function refreshBrawl() {
+  fillBrawlPickers();
+  try {
+    const s = await api('/api/state');
+    const people = s.players.length;
+    const live = s.mode === 'match' && !s.finished;
+    $('brawl-count').textContent = '场上 ' + people + ' / 30 人';
+    $('brawl-badge').textContent = live ? '进行中' : (s.mode === 'match' ? '本轮已结束' : '未开始');
+    $('brawl-badge').className = 'badge' + (live ? ' soft' : '');
+    let phase = BRAWL_MODES[s.mode] || '等待老师开局';
+    if (live && typeof s.seconds === 'number') phase += ' · 剩余 ' + s.seconds + ' 秒';
+    const top = (s.teams || [])[0];
+    if (top && people) phase += ' · ' + top[1] + ' ' + top[2] + ' 分领先';
+    $('brawl-phase').textContent = phase;
+  } catch {
+    $('brawl-phase').textContent = '未连上擂台服务';
+  }
+}
+
+$('btn-brawl-enter').onclick = () => {
+  const name = ($('brawl-name').value || lobbyName()).trim().slice(0, 9);
+  if (!name) { $('brawl-msg').textContent = '请先填一个场上昵称。'; return; }
+  const query = new URLSearchParams({
+    brawl: '1', name,
+    team: $('brawl-team').value || '1',
+    role: $('brawl-role').value || '0',
+  });
+  location.href = '/play?' + query.toString();
+};
+
 (async () => {
   try { info = await api('/api/info'); } catch {}
   const saved = sessionStorage.getItem('duel-token');
@@ -979,9 +1034,11 @@ $('btn-spectate-back').onclick = closeSpectator;
   renderInvites([]);
   loadAccount();
   refresh();
+  refreshBrawl();
   if (params.get('spectate') === 'open') openSpectator();
   setInterval(refresh, 2000);
   setInterval(loadAccount, 5000);
+  setInterval(refreshBrawl, 3000);
   setInterval(refreshSpectatorMatches, 1500);
   setInterval(refreshSpectatorState, 180);
 })();

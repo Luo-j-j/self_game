@@ -10,8 +10,9 @@
 <body>
 <div class="app">
   <header class="topbar">
-    <div class="brand"><span class="logo">擂</span><div><h1>擂台大厅</h1><p>3v3 决斗 · 好友组队 · 智能人机</p></div></div>
+    <div class="brand"><span class="logo">擂</span><div><h1>擂台大厅</h1><p>3v3 决斗 · 30 人大乱斗 · 好友组队</p></div></div>
     <div class="top-right">
+      <a id="to-class" class="pill pill-link" href="/play">课堂练习</a>
       <div id="account-pill" class="pill acct-pill"><i></i><span id="account-label">未登录</span></div>
       <div id="net-pill" class="pill"><i></i><span>连接中</span></div>
     </div>
@@ -68,6 +69,23 @@
     </div>
 
     <p id="acct-msg" class="msg" role="status"></p>
+  </section>
+
+  <!-- 30 人大乱斗：同场擂台玩法，开始与结束都由教师台控制 -->
+  <section id="brawl-view" class="card">
+    <div class="card-head"><h2>30 人大乱斗</h2><span id="brawl-badge" class="badge soft">未开始</span></div>
+    <p class="quiet">全班同场混战，6 个小组各 5 席。老师点「开始乱斗」后限时 2 分钟开打，按小组累计积分；结束后可以再来一轮。</p>
+    <div class="brawl-state">
+      <span id="brawl-count">场上 0 / 30 人</span>
+      <span id="brawl-phase">未连上擂台服务</span>
+    </div>
+    <div class="brawl-form">
+      <input id="brawl-name" class="input" maxlength="9" placeholder="场上昵称，最多 9 字" autocomplete="off">
+      <select id="brawl-team" class="input" aria-label="选择小组"></select>
+      <select id="brawl-role" class="input" aria-label="选择角色"></select>
+      <button id="btn-brawl-enter" class="btn primary">进入乱斗</button>
+    </div>
+    <p id="brawl-msg" class="msg" role="status"></p>
   </section>
 
   <!-- 进入大厅 -->
