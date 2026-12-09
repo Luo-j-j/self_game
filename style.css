@@ -138,6 +138,7 @@ button:disabled,.btn:disabled{opacity:1;cursor:default;background:#2a3446;border
 /* ===== 触屏操作（对应上游 #3 的虚拟摇杆，另补上本版新增的「技能」键） ===== */
 .touch{display:none;position:absolute;left:0;right:0;bottom:12px;z-index:5;align-items:flex-end;justify-content:space-between;padding:0 16px;pointer-events:none}
 .touch-stick{position:relative;width:118px;height:118px;border-radius:50%;border:2px solid #6d8ab0aa;background:#0d1726a6;touch-action:none;pointer-events:auto;box-shadow:inset 0 0 18px #00000066}
+.touch-stick::before{content:"";position:absolute;inset:-18px;border-radius:50%}   /* 放大接指范围，拇指不用按得很准 */
 .touch-stick::after{content:"";position:absolute;inset:26px;border-radius:50%;border:1px dashed #7d93b366}
 #touch-knob{position:absolute;left:50%;top:50%;width:48px;height:48px;margin:-24px 0 0 -24px;border-radius:50%;background:#8cccf7d9;box-shadow:0 0 16px #62baff99}
 .touch-buttons{display:flex;gap:12px;align-items:flex-end;pointer-events:none}
@@ -182,8 +183,12 @@ body.mobile-play .room-count span,body.mobile-play .timer span{font-size:10px;co
 body.mobile-play .room-count strong{font-size:13px}
 body.mobile-play .timer strong{font-size:14px}
 body.mobile-play .ranking{display:none}
-body.mobile-play main{height:100%}
+/* 手机上台面必须与舞台同尺寸：绝对定位钉住四边，不依赖「body →stage→main→field」的百分比链，
+   否则某些 WebView 里 main 高度按 auto 解析，field 会退回 50.375vw，擂台只剩中间一条。 */
+body.mobile-play main{position:absolute;top:0;right:0;bottom:0;left:0;height:auto}
 body.mobile-play .field{height:100%;min-height:0}
+/* 选择器比 body.playing .field 更具体，样式表顺序变了也不会被压回去 */
+body.mobile-play #field.field{position:absolute;top:0;right:0;bottom:0;left:0;height:100%;min-height:0;width:auto}
 body.mobile-play .player-controls{position:absolute;inset:26px 0 0 0;display:block;padding:0;border:0;background:none;z-index:9;pointer-events:none}
 body.mobile-play .player-controls>*{pointer-events:auto}
 body.mobile-play #you{position:absolute;left:50%;bottom:32px;transform:translateX(-50%);max-width:58%;font-size:11px;color:#cfe6fb;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 3px #000}

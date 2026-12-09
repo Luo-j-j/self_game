@@ -7,8 +7,12 @@ export function startRenderer({canvas, ctx, size, poses, ground, sprites, color,
  preloadStrips();
  function changeResolution(){
   const dpr=Math.min(devicePixelRatio||1,1.5);
-  const box=canvas.getBoundingClientRect();
-  const w=Math.max(1,Math.round(box.width*dpr)), h=Math.max(1,Math.round(box.height*dpr));
+  // 取布局尺寸（clientWidth/Height），不用 getBoundingClientRect：
+  // 手机竖屏强制横置时整块舞台是 rotate(90deg) 的，rect 拿到的是旋转后的包围盒（宽高互换），
+  // 画面会按错误比例缩到中间一条。clientWidth 不受 transform 影响。
+  const cw=canvas.clientWidth||canvas.getBoundingClientRect().width;
+  const ch=canvas.clientHeight||canvas.getBoundingClientRect().height;
+  const w=Math.max(1,Math.round(cw*dpr)), h=Math.max(1,Math.round(ch*dpr));
   if(w!==canvas.width || h!==canvas.height){canvas.width=w;canvas.height=h}
 }
 new ResizeObserver(changeResolution).observe(canvas);

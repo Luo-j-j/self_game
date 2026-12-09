@@ -471,11 +471,24 @@ function initTouch(){
   if(touchReady||!stick||!knob)return;
   touchReady=true;
   let pointer=null;
+  // 竖屏强制横置时 #stage 整体 rotate(90deg)，而手指的位移永远是屏幕坐标。
+  // 所以必须按舞台的旋转角把位移换算回舞台内部坐标，否则推杆方向整体偏 90°（推右角色往下走）。
+  const stageAngle=()=>{
+    const el=$('stage');
+    const hit=el?/(?:matrix|matrix3d)\(([^)]+)\)/.exec(getComputedStyle(el).transform||''):null;
+    if(!hit)return 0;
+    const [a,b]=hit[1].split(',').map(Number);
+    return Number.isFinite(a)&&Number.isFinite(b)?Math.atan2(b,a):0;
+  };
+  const toLocal=(dx,dy,angle)=>{
+    if(!angle)return [dx,dy];
+    const cos=Math.cos(angle),sin=Math.sin(angle);
+    return [dx*cos+dy*sin,-dx*sin+dy*cos];
+  };
   const apply=e=>{
     const box=stick.getBoundingClientRect();
-    const cx=box.left+box.width/2,cy=box.top+box.height/2;
-    const max=Math.max(1,box.width/2-26);
-    const dx=e.clientX-cx,dy=e.clientY-cy;
+    const [dx,dy]=toLocal(e.clientX-(box.left+box.width/2),e.clientY-(box.top+box.height/2),stageAngle());
+    const max=Math.max(1,(stick.clientWidth||box.width)/2-(knob.offsetWidth||44)/2);
     const length=Math.hypot(dx,dy)||1;
     const k=Math.min(1,max/length);
     knob.style.transform='translate('+(dx*k).toFixed(1)+'px,'+(dy*k).toFixed(1)+'px)';
@@ -515,6 +528,19 @@ const phoneMedia = matchMedia('(hover:none) and (pointer:coarse)');
 const portraitMedia = matchMedia('(orientation:portrait)');
 const previewPhone = new URLSearchParams(location.search).get('phone') === '1';
 let tipTimer = 0;
+// 微信内置浏览器等环境下 100vh 会把工具条算进去，旋转后容易露出一条空白或被裁掉。
+// 竖屏横置时直接按视口算像素给舞台，CSS 只保留旋转。
+const stageRoot = document.getElementById('stage');
+function sizeForcedStage(land){
+  if(!stageRoot)return;
+  if(!land){stageRoot.style.width='';stageRoot.style.height='';stageRoot.style.left='';return}
+  const vv = window.visualViewport;
+  const w = Math.round(vv?.width || innerWidth);
+  const h = Math.round(vv?.height || innerHeight);
+  stageRoot.style.width = h + 'px';
+  stageRoot.style.height = w + 'px';
+  stageRoot.style.left = w + 'px';
+}
 function syncMobileLayout(){
   const phone = previewPhone || phoneMedia.matches;
   const playing = document.body.classList.contains('playing');
@@ -523,6 +549,7 @@ function syncMobileLayout(){
   const land = on && portraitMedia.matches;
   document.body.classList.toggle('mobile-play', on);
   document.body.classList.toggle('force-land', land);
+  sizeForcedStage(land);
   if(land && !was){
     document.body.classList.remove('tip-done');
     clearTimeout(tipTimer);
@@ -536,6 +563,8 @@ function bindControls(){
   addEventListener('resize', syncMobileLayout);
   addEventListener('orientationchange', ()=>setTimeout(syncMobileLayout, 120));
   portraitMedia.addEventListener?.('change', syncMobileLayout);
+  // 微信/QQ 内置浏览器的工具条收起会改变 visualViewport，尺寸要跟着重算
+  window.visualViewport?.addEventListener?.('resize', syncMobileLayout);
   window.addEventListener('blur',dropControls);
   window.addEventListener('keydown',e=>{
     if(!player||e.ctrlKey||e.metaKey||e.altKey||e.isComposing||
