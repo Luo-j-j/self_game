@@ -155,6 +155,23 @@ class Checks(unittest.TestCase):
         heal_at=src.index("kind==='heal'")
         self.assertNotIn("drawEnergyPop",src[heal_at:src.index("kind==='boost'")])
 
+    def test_touch_controls_wired(self):
+        """触屏摇杆与按键必须三处齐备：DOM、JS 绑定、CSS 显示条件——缺一处手机就操作不了。"""
+        html=Path("game.html").read_text("utf-8")
+        for node in ("touch-stick","touch-knob","touch-attack","touch-dash","touch-skill"):
+            self.assertIn('id="%s"'%node,html)
+        src=Path("game.js").read_text("utf-8")
+        self.assertIn("const touch = {x:0, y:0};",src)
+        self.assertIn("function initTouch(){",src)
+        self.assertIn("initTouch();",src)          # bindControls 里要真的调用
+        # 摇杆方向必须合并进发给服务端的 dx/dy，否则推杆不生效
+        self.assertIn("+touch.x",src)
+        self.assertIn("+touch.y",src)
+        css=Path("style.css").read_text("utf-8")
+        self.assertIn(".touch{display:none",css)
+        self.assertIn("body.playing .touch{display:flex}",css)
+        self.assertIn("pointer:coarse",css)        # 只在触屏设备显示，桌面保持干净
+
     def test_combo_reached_from_strike(self):
         a=Arena([ComboRule()])
         p,_=a.join("甲",0,0,1); q,_=a.join("乙",0,0,2)

@@ -22,6 +22,7 @@ const shortcuts = {ArrowUp:'up', KeyW:'up', ArrowDown:'down', KeyS:'down',
 const sprites = Array.from({length:6}, (_, i) => image('/assets/fighter-'+i+'.png'));
 const ground = image('/assets/arena.jpg');
 const keys = new Set();
+const touch = {x:0, y:0};   // 触屏摇杆方向：与键盘方向合并后一起发给服务端
 const poses = new Map();
 let roles = [], stats = [], skills = [], teams = {}, players = [], state = null, reached = 0;
 let player = null, revision = 0, generation = 0, attackQueued = false, dashQueued = false, skillQueued = false, seq = 0;
@@ -100,6 +101,9 @@ function persist(){
 }
 function dropControls(){
   keys.clear();attackQueued=false;dashQueued=false;skillQueued=false;
+  touch.x=touch.y=0;
+  const knob=$('touch-knob');
+  if(knob)knob.style.transform='';
 }
 function joinState(identity, resume=0){
   generation++;
@@ -117,9 +121,9 @@ function joinState(identity, resume=0){
 }
 function formControls(){
  const active=dir=>[...keys].some(code=>shortcuts[code]===dir);
- const x=Number(active('right'))-Number(active('left'));
- const y=Number(active('down'))-Number(active('up'));
- return [x,y];
+ const x=Number(active('right'))-Number(active('left'))+touch.x;
+ const y=Number(active('down'))-Number(active('up'))+touch.y;
+ return [Math.max(-1,Math.min(1,x)),Math.max(-1,Math.min(1,y))];
 }
 
 // 本机立即按按键推进位置，服务端快照只做平滑校正，避免轮询间隔造成卡顿。
@@ -460,7 +464,52 @@ function prefillIdentity(){
 }
 
 // 键盘监听必须与玩家初始化解耦：决斗模式走 initDuel，不会调用 initPlayer。
+let touchReady=false;
+function initTouch(){
+  const stick=$('touch-stick'),knob=$('touch-knob');
+  if(touchReady||!stick||!knob)return;
+  touchReady=true;
+  let pointer=null;
+  const apply=e=>{
+    const box=stick.getBoundingClientRect();
+    const cx=box.left+box.width/2,cy=box.top+box.height/2;
+    const max=Math.max(1,box.width/2-26);
+    const dx=e.clientX-cx,dy=e.clientY-cy;
+    const length=Math.hypot(dx,dy)||1;
+    const k=Math.min(1,max/length);
+    knob.style.transform='translate('+(dx*k).toFixed(1)+'px,'+(dy*k).toFixed(1)+'px)';
+    const nx=dx/max,ny=dy/max,dead=.3;
+    touch.x=Math.abs(nx)>dead?Math.sign(nx):0;
+    touch.y=Math.abs(ny)>dead?Math.sign(ny):0;
+  };
+  const release=()=>{pointer=null;touch.x=touch.y=0;knob.style.transform=''};
+  stick.addEventListener('pointerdown',e=>{
+    if(pointer!==null)return;
+    pointer=e.pointerId;
+    stick.setPointerCapture(e.pointerId);
+    e.preventDefault();
+    apply(e);
+  });
+  stick.addEventListener('pointermove',e=>{
+    if(e.pointerId===pointer){e.preventDefault();apply(e)}
+  });
+  for(const type of ['pointerup','pointercancel','lostpointercapture'])
+    stick.addEventListener(type,release);
+  // 右侧按钮与 J/K/L 共用同一组输入队列，服务端不需要区分来源。
+  const press=field=>e=>{
+    e.preventDefault();e.stopPropagation();
+    if(!player||!['combat','training','match','duel'].includes(state?.mode)||state.finished)return;
+    if(field==='attack')attackQueued=true;
+    else if(field==='dash')dashQueued=true;
+    else skillQueued=true;
+  };
+  $('touch-attack')?.addEventListener('pointerdown',press('attack'));
+  $('touch-dash')?.addEventListener('pointerdown',press('dash'));
+  $('touch-skill')?.addEventListener('pointerdown',press('skill'));
+}
+
 function bindControls(){
+  initTouch();
   window.addEventListener('blur',dropControls);
   window.addEventListener('keydown',e=>{
     if(!player||e.ctrlKey||e.metaKey||e.altKey||e.isComposing||

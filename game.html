@@ -18,6 +18,14 @@
 <main>
   <section id="field" class="field" aria-label="同场擂台">
     <canvas id="world" width="1600" height="806" aria-label="俯视擂台，角色、血条与近身对战"></canvas>
+    <div id="touch" class="touch" aria-label="触屏操作：左侧摇杆移动，右侧攻击、闪避与技能">
+      <div id="touch-stick" class="touch-stick"><span id="touch-knob"></span></div>
+      <div class="touch-buttons">
+        <button type="button" id="touch-skill" class="touch-key skill">技能</button>
+        <button type="button" id="touch-dash" class="touch-key">闪避</button>
+        <button type="button" id="touch-attack" class="touch-key accent">攻击</button>
+      </div>
+    </div>
     <div id="message" class="field-message" hidden><strong id="message-title"></strong><span id="message-detail"></span></div>
   </section>
   <section id="welcome" class="welcome" hidden aria-labelledby="welcome-title">

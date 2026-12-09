@@ -134,3 +134,36 @@ button:disabled,.btn:disabled{opacity:1;cursor:default;background:#2a3446;border
 .dialog-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:18px}
 .dialog-actions button{min-width:88px;padding:7px 14px}
 .dialog-actions .accent.danger{background:linear-gradient(135deg,#ff8a5c,#b63b2b);box-shadow:0 0 16px rgba(255,110,50,.35)}
+
+/* ===== 触屏操作（对应上游 #3 的虚拟摇杆，另补上本版新增的「技能」键） ===== */
+.touch{display:none;position:absolute;left:0;right:0;bottom:12px;z-index:5;align-items:flex-end;justify-content:space-between;padding:0 16px;pointer-events:none}
+.touch-stick{position:relative;width:118px;height:118px;border-radius:50%;border:2px solid #6d8ab0aa;background:#0d1726a6;touch-action:none;pointer-events:auto;box-shadow:inset 0 0 18px #00000066}
+.touch-stick::after{content:"";position:absolute;inset:26px;border-radius:50%;border:1px dashed #7d93b366}
+#touch-knob{position:absolute;left:50%;top:50%;width:48px;height:48px;margin:-24px 0 0 -24px;border-radius:50%;background:#8cccf7d9;box-shadow:0 0 16px #62baff99}
+.touch-buttons{display:flex;gap:12px;align-items:flex-end;pointer-events:none}
+.touch-key{pointer-events:auto;width:70px;height:70px;padding:0;border-radius:50%;border:1px solid #6d8ab0;background:#173050d9;color:#e9f6ff;font:700 15px/1 "Microsoft YaHei",sans-serif;touch-action:manipulation;-webkit-user-select:none;user-select:none;box-shadow:0 2px 10px #00000066}
+.touch-key:active{transform:scale(.94);background:#22456d}
+.touch-key.accent{background:#2b6f8fd9;border-color:#65aaba}
+.touch-key.skill{background:#5c3a1fd9;border-color:#b97a4a;color:#ffd9a8}
+.touch-key.skill:active{background:#7a4d28}
+@media(hover:none) and (pointer:coarse){
+  body.playing .touch{display:flex}
+  .keyboard>span{display:none}
+}
+@media(hover:none) and (pointer:coarse) and (orientation:landscape){
+  .field-message{top:10px;bottom:auto;width:min(520px,72%)}
+  .touch{bottom:8px;padding:0 10px}
+  .touch-stick{width:104px;height:104px}
+  .touch-stick::after{inset:23px}
+  #touch-knob{width:44px;height:44px;margin:-22px 0 0 -22px}
+  .touch-key{width:64px;height:64px;font-size:14px}
+  .touch-buttons{gap:10px}
+}
+@media(max-width:400px){
+  .touch{bottom:8px;padding:0 10px}
+  .touch-stick{width:100px;height:100px}
+  .touch-stick::after{inset:22px}
+  #touch-knob{width:42px;height:42px;margin:-21px 0 0 -21px}
+  .touch-key{width:58px;height:58px;font-size:13px}
+  .touch-buttons{gap:8px}
+}
