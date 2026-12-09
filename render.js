@@ -32,6 +32,10 @@ function camera(dt){
 }
 
 function circle(x,y,rx,ry){
+  // 特效时间戳与到达时刻有偏差时，个别光效的半径会算成负数。
+  // Canvas ellipse 遇到负半径会抛 IndexSizeError，整块画布随后全黑；
+  // 单个特效不值得拖垮整局渲染，这里把半径夹到 0。
+  rx=Math.max(0,rx);ry=Math.max(0,ry);
   ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2);
 }
 function glow(x,y,r,hue,opacity=1){

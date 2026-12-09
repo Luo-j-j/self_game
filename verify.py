@@ -227,6 +227,13 @@ class Checks(unittest.TestCase):
         self.assertIn("canvas.clientWidth",view)
         self.assertNotIn("const box=canvas.getBoundingClientRect();",view)
 
+    def test_render_ellipse_radius_is_clamped(self):
+        """单个特效的负半径不能让 Canvas ellipse 抛错、把整块画布画黑。"""
+        view=Path("render.js").read_text("utf-8")
+        self.assertIn("rx=Math.max(0,rx);ry=Math.max(0,ry);",view)
+        self.assertLess(view.index("rx=Math.max(0,rx);ry=Math.max(0,ry);"),
+                        view.index("ctx.ellipse(x,y,rx,ry"))
+
     def test_student_root_opens_lobby(self):
         """学生打开根地址应落到决斗大厅，课堂练习页挪到 /play，且各入口互相可达。"""
         web=Path("web.py").read_text("utf-8")
