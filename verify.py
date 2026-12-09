@@ -172,6 +172,25 @@ class Checks(unittest.TestCase):
         self.assertIn("body.playing .touch{display:flex}",css)
         self.assertIn("pointer:coarse",css)        # 只在触屏设备显示，桌面保持干净
 
+    def test_mobile_landscape_layout(self):
+        """手机必须是横版：竖屏时整块舞台转 90°，上场后 HUD 收成一条、擂台铺满。"""
+        html=Path("game.html").read_text("utf-8")
+        # 旋转要能同时带动 HUD 与画面，所以两者必须同在一个容器里
+        self.assertLess(html.index('<div id="stage">'), html.index('<header class="hud">'))
+        self.assertIn('id="rotate-tip"',html)
+        self.assertIn('href="/home"',html)          # 手机也要能进决斗大厅 / 账号登录
+        src=Path("game.js").read_text("utf-8")
+        self.assertIn("function syncMobileLayout(){",src)
+        self.assertIn("classList.toggle('mobile-play'",src)
+        self.assertIn("classList.toggle('force-land'",src)
+        self.assertIn("syncMobileLayout();",src)    # joinState 里必须真的调用
+        self.assertIn("orientationchange",src)
+        css=Path("style.css").read_text("utf-8")
+        self.assertIn("body.force-land #stage{position:fixed",css)
+        self.assertIn("transform:rotate(90deg)",css)
+        self.assertIn("body.mobile-play .field{height:100%",css)
+        self.assertIn("body.mobile-play .touch{display:flex",css)
+
     def test_combo_reached_from_strike(self):
         a=Arena([ComboRule()])
         p,_=a.join("甲",0,0,1); q,_=a.join("乙",0,0,2)

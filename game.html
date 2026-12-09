@@ -9,6 +9,7 @@
 <script type="module" src="/game.js"></script>
 </head>
 <body>
+<div id="stage">
 <header class="hud">
   <div class="nameplate"><h1>局域网擂台</h1><p id="stage-name">等待连接</p></div>
   <div class="room-count"><span>同场在线</span><strong id="count">—</strong></div>
@@ -31,11 +32,11 @@
   <section id="welcome" class="welcome" hidden aria-labelledby="welcome-title">
     <form id="join-form" class="entry">
       <h2 id="welcome-title">登录局域网擂台</h2>
-      <p class="quiet">选择小组、角色并填写昵称。上场后按 WASD 移动、J 攻击、K 闪避。</p>
+      <p class="quiet">选择小组、角色并填写昵称。上场后按 WASD 移动、J 攻击、K 闪避。<span class="phone-only">手机入场后自动横屏，用左侧摇杆和右侧三个按键操作。</span></p>
       <fieldset id="roles"><legend>选择角色</legend><div id="role-list" class="role-list"></div></fieldset>
       <div class="join-row"><label for="team" class="sr">选择小组</label><select id="team" required><option value="">选小组</option></select><label for="alias" class="sr">昵称</label><input id="alias" placeholder="昵称，最多 9 个字" maxlength="9" autocomplete="off" required><button class="accent" id="join">加入</button></div>
       <p id="join-error" class="notice" role="status"></p>
-      <a href="/screen">只观战</a>
+      <p class="entry-links"><a href="/screen">只观战</a><span class="sep">·</span><a href="/home">决斗大厅 / 账号登录</a></p>
     </form>
     <div id="duel-pick" class="duel-pick" hidden>
       <h2 id="duel-pick-title">3v3 决斗 · 选择角色</h2>
@@ -185,6 +186,8 @@
       <button type="button" id="dialog-ok" class="accent">确定</button>
     </div>
   </div>
+</div>
+<div id="rotate-tip" class="rotate-tip"><span>把手机横过来玩</span></div>
 </div>
 </body>
 </html>

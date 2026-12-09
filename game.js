@@ -115,6 +115,7 @@ function joinState(identity, resume=0){
   $('player-controls').hidden=!player;
   $('join-error').textContent='';
   document.body.classList.toggle('playing',!!player);
+  syncMobileLayout();
   $('you').textContent=identity?.name || '';
   if(player)document.activeElement?.blur();
   persist();
@@ -508,8 +509,33 @@ function initTouch(){
   $('touch-skill')?.addEventListener('pointerdown',press('skill'));
 }
 
+// 手机端：上场后切成横版紧凑布局；竖屏时把整个舞台转 90°，不依赖系统的自动旋转开关。
+// ?phone=1 可以在电脑上预览手机横版（不影响真机判断）。
+const phoneMedia = matchMedia('(hover:none) and (pointer:coarse)');
+const portraitMedia = matchMedia('(orientation:portrait)');
+const previewPhone = new URLSearchParams(location.search).get('phone') === '1';
+let tipTimer = 0;
+function syncMobileLayout(){
+  const phone = previewPhone || phoneMedia.matches;
+  const playing = document.body.classList.contains('playing');
+  const on = phone && (playing || previewPhone);
+  const was = document.body.classList.contains('force-land');
+  const land = on && portraitMedia.matches;
+  document.body.classList.toggle('mobile-play', on);
+  document.body.classList.toggle('force-land', land);
+  if(land && !was){
+    document.body.classList.remove('tip-done');
+    clearTimeout(tipTimer);
+    tipTimer = setTimeout(()=>document.body.classList.add('tip-done'), 3600);
+  }
+}
+
 function bindControls(){
   initTouch();
+  syncMobileLayout();
+  addEventListener('resize', syncMobileLayout);
+  addEventListener('orientationchange', ()=>setTimeout(syncMobileLayout, 120));
+  portraitMedia.addEventListener?.('change', syncMobileLayout);
   window.addEventListener('blur',dropControls);
   window.addEventListener('keydown',e=>{
     if(!player||e.ctrlKey||e.metaKey||e.altKey||e.isComposing||
