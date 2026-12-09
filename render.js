@@ -24,7 +24,12 @@ function camera(dt){
     const local=p.id===player?.id&&predicted;
     const tx=local?predicted.x:p.x, ty=local?predicted.y:p.y;
     const dx=tx-spot.x;
-    spot.x += dx*blend;spot.y += (ty-spot.y)*blend;
+    if(local){
+      // 本机角色已经有逐帧预测，再用 65ms 的混合去追预测点会让按键看起来慢半拍。
+      spot.x=predicted.x;spot.y=predicted.y;
+    }else{
+      spot.x += dx*blend;spot.y += (ty-spot.y)*blend;
+    }
     spot.xv=dx;
   }
   const scale=Math.min(canvas.width/size.w,canvas.height/size.h);

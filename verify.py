@@ -234,6 +234,15 @@ class Checks(unittest.TestCase):
         self.assertLess(view.index("rx=Math.max(0,rx);ry=Math.max(0,ry);"),
                         view.index("ctx.ellipse(x,y,rx,ry"))
 
+    def test_local_movement_is_not_smoothed(self):
+        """本机角色直接用预测坐标，不再被 65ms 的跟随混合拖慢。"""
+        view=Path("render.js").read_text("utf-8")
+        self.assertIn("if(local){",view)
+        self.assertIn("spot.x=predicted.x;spot.y=predicted.y;",view)
+        src=Path("game.js").read_text("utf-8")
+        self.assertIn("const gap=player?50:teacher?125:170;",src)
+        self.assertNotIn("const gap=player?90:teacher?125:170;",src)
+
     def test_student_root_opens_lobby(self):
         """学生打开根地址应落到决斗大厅，课堂练习页挪到 /play，且各入口互相可达。"""
         web=Path("web.py").read_text("utf-8")

@@ -185,7 +185,8 @@ async function poll(){
       }
     }
   }finally{
-    const gap=player?90:teacher?125:170;
+    // 玩家的身份验证输入要尽快到服务端；90ms 轮询叠上服务端 tick，手感会慢半拍。
+    const gap=player?50:teacher?125:170;
     setTimeout(poll,Math.max(15,gap-(performance.now()-started)));
   }
 }
