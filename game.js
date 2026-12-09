@@ -212,9 +212,15 @@ function accept(next){
   if(player){
     const row=next.players.find(item=>item[0]===player.id);
     if(row&&predicted){
+      // 服务端快照比本机预测滞后约半个 RTT：按住方向键时预测天然领先快照。
+      // 若此刻把预测拉回快照，就会出现「走几步被拽回一步」的卡顿，公网尤其明显。
+      // 移动中让预测完全自主；只有松开方向键、或偏差大到只能是重生/击退时才校正。
+      const [mx,my]=formControls();
+      const moving=Boolean(mx||my);
       const dx=row[3]-predicted.x,dy=row[4]-predicted.y,distance=Math.hypot(dx,dy);
-      if(distance>70){predicted.x=row[3];predicted.y=row[4]}
-      else{predicted.x+=dx*.3;predicted.y+=dy*.3}
+      if(!moving&&distance>60){predicted.x=row[3];predicted.y=row[4]}
+      else if(!moving){predicted.x+=dx*.3;predicted.y+=dy*.3}
+      else if(distance>420){predicted.x=row[3];predicted.y=row[4]}
     }else if(row)predicted={x:row[3],y:row[4]};
   }
   const keys=new Set();
