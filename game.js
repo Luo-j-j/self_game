@@ -212,15 +212,16 @@ function accept(next){
   if(player){
     const row=next.players.find(item=>item[0]===player.id);
     if(row&&predicted){
-      // 服务端快照比本机预测滞后约半个 RTT：按住方向键时预测天然领先快照。
-      // 若此刻把预测拉回快照，就会出现「走几步被拽回一步」的卡顿，公网尤其明显。
-      // 移动中让预测完全自主；只有松开方向键、或偏差大到只能是重生/击退时才校正。
-      const [mx,my]=formControls();
-      const moving=Boolean(mx||my);
+      // 服务端快照滞后约半个 RTT，与本机预测天然有差；硬拉会造成「走几步退一步」。
+      // 改为限速收敛：每次快照最多挪 CORRECT_CAP 像素，且只在快照确实更正时收敛。
+      // 偏差被摊到多帧、每帧远小于一个移动步，肉眼不可见；重生/击退等大偏差才立即归位。
       const dx=row[3]-predicted.x,dy=row[4]-predicted.y,distance=Math.hypot(dx,dy);
-      if(!moving&&distance>60){predicted.x=row[3];predicted.y=row[4]}
-      else if(!moving){predicted.x+=dx*.3;predicted.y+=dy*.3}
-      else if(distance>420){predicted.x=row[3];predicted.y=row[4]}
+      if(distance>700){predicted.x=row[3];predicted.y=row[4]}
+      else if(distance>0.5){
+        const CAP=4; // 每次快照最多校正 4px，避免任何一帧的可见倒退
+        const k=Math.min(1,CAP/distance);
+        predicted.x+=dx*k;predicted.y+=dy*k;
+      }
     }else if(row)predicted={x:row[3],y:row[4]};
   }
   const keys=new Set();

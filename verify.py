@@ -2343,17 +2343,18 @@ class FrontendDuelChecks(unittest.TestCase):
             cls.launcher_source = handle.read()
 
     def test_moving_prediction_not_dragged_by_lagging_snapshot(self):
-        """公网 RTT 高，服务端快照滞后；移动中把预测拉回快照会造成「走几步退一步」的卡顿。"""
+        """公网 RTT 高，服务端快照滞后；预测的收敛必须限速，避免画面坐标一帧倒退几十像素。"""
         src = self.source
         accept = src[src.index("function accept(next){"):src.index("const keys=new Set();")]
-        # 必须用当前输入方向判断是否移动
-        self.assertIn("const [mx,my]=formControls();", accept)
-        self.assertIn("const moving=Boolean(mx||my);", accept)
-        # 静止时才做小幅对齐；移动中只在超大偏差（重生/击退）才硬校正
-        self.assertIn("if(!moving&&distance>60)", accept)
-        self.assertIn("else if(distance>420)", accept)
-        # 旧逻辑：移动中也按 70px 阈值硬跳 / 30% 拉回，必须已移除
+        # 快照校正必须限速（每次最多 CORRECT_CAP 像素），不能整段拉回
+        self.assertIn("const CAP=4;", accept)
+        self.assertIn("const k=Math.min(1,CAP/distance);", accept)
+        self.assertIn("predicted.x+=dx*k;predicted.y+=dy*k;", accept)
+        # 只有偏差大到只能是重生/击退时才立即归位；阈值要高，不能在正常滞后下误触发
+        self.assertIn("if(distance>700){predicted.x=row[3];predicted.y=row[4]}", accept)
+        # 旧逻辑：70px 硬跳 / 30% 整段拉回，必须已移除
         self.assertNotIn("if(distance>70){predicted.x=row[3];predicted.y=row[4]}", accept)
+        self.assertNotIn("predicted.x+=dx*.3;predicted.y+=dy*.3", accept)
 
     def test_leave_returns_to_lobby(self):
         """点「退出房间」要离场并回决斗大厅，不能停在 /play 的未加入表单上。"""
