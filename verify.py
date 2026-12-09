@@ -190,6 +190,16 @@ class Checks(unittest.TestCase):
         self.assertIn(".touch-stick::before{content:\"\";position:absolute;inset:-18px",css)
         self.assertIn("touch-action:none",css)
 
+    def test_touch_stick_measures_once_per_press(self):
+        """手指移动时不能再逐次触发同步布局，否则手机摇杆明显跟手慢。"""
+        src=Path("game.js").read_text("utf-8")
+        self.assertIn("let center={x:0,y:0},angle=0,max=1;",src)
+        self.assertIn("const measure=()=>{",src)
+        self.assertIn("const [dx,dy]=toLocal(e.clientX-center.x,e.clientY-center.y,angle);",src)
+        self.assertNotIn("const [dx,dy]=toLocal(e.clientX-(box.left",src)
+        self.assertIn("stick.addEventListener('pointerdown',e=>{",src)
+        self.assertIn("addEventListener('orientationchange',measure",src)
+
     def test_mobile_landscape_layout(self):
         """手机必须是横版：竖屏时整块舞台转 90°，上场后 HUD 收成一条、擂台铺满。"""
         html=Path("game.html").read_text("utf-8")

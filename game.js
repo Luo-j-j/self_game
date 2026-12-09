@@ -506,10 +506,17 @@ function initTouch(){
     const cos=Math.cos(angle),sin=Math.sin(angle);
     return [dx*cos+dy*sin,-dx*sin+dy*cos];
   };
-  const apply=e=>{
+  // 旋转舞台下 getBoundingClientRect / getComputedStyle 都会触发同步布局；
+  // 手指移动每秒几十次，逐次重算会让摇杆明显跟手慢。按下时量一次即可。
+  let center={x:0,y:0},angle=0,max=1;
+  const measure=()=>{
     const box=stick.getBoundingClientRect();
-    const [dx,dy]=toLocal(e.clientX-(box.left+box.width/2),e.clientY-(box.top+box.height/2),stageAngle());
-    const max=Math.max(1,(stick.clientWidth||box.width)/2-(knob.offsetWidth||44)/2);
+    center={x:box.left+box.width/2,y:box.top+box.height/2};
+    max=Math.max(1,(stick.clientWidth||box.width)/2-(knob.offsetWidth||44)/2);
+    angle=stageAngle();
+  };
+  const apply=e=>{
+    const [dx,dy]=toLocal(e.clientX-center.x,e.clientY-center.y,angle);
     const length=Math.hypot(dx,dy)||1;
     const k=Math.min(1,max/length);
     knob.style.transform='translate('+(dx*k).toFixed(1)+'px,'+(dy*k).toFixed(1)+'px)';
@@ -521,10 +528,13 @@ function initTouch(){
   stick.addEventListener('pointerdown',e=>{
     if(pointer!==null)return;
     pointer=e.pointerId;
+    measure();
     stick.setPointerCapture(e.pointerId);
     e.preventDefault();
     apply(e);
   });
+  addEventListener('resize',measure,{passive:true});
+  addEventListener('orientationchange',measure,{passive:true});
   stick.addEventListener('pointermove',e=>{
     if(e.pointerId===pointer){e.preventDefault();apply(e)}
   });
