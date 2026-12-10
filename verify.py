@@ -1628,8 +1628,13 @@ class CustomRoomChecks(unittest.TestCase):
         a.step(5,.1)
         left=json.loads(a._payload)['duel']['round_left']
         self.assertEqual(left,55)
-        self.assertIn('round_left',open('game.js',encoding='utf-8').read())
-        self.assertIn('duel-clock',open('game.html',encoding='utf-8').read())
+        js=open('game.js',encoding='utf-8').read()
+        self.assertIn('round_left',js)
+        # 回合倒计时显示到顶部 HUD，底部不再重复放一个时钟。
+        self.assertIn("const roundLeft=duel?(duel.round_left??0):null;",js)
+        self.assertIn("clockNode.textContent=roundTicking?formatSeconds(Math.ceil(roundLeft))",js)
+        self.assertIn("timer-caption').textContent=roundTicking?'本回合剩余'",js)
+        self.assertNotIn('duel-clock',open('game.html',encoding='utf-8').read())
         self.assertIn('cfg-round_seconds',open('home.html',encoding='utf-8').read())
 
     def test_bot_ai_moves_and_fights(self):

@@ -263,10 +263,20 @@ function hud(){
     fill.style.width='0%';fill.classList.remove('ready');label.textContent='—';
   }
   const isDuel=state.mode==='duel';
+  const duel=isDuel?state.duel:null;
+  // 回合倒计时放到顶部 HUD：战斗中显示本回合剩余，非战斗阶段沿用原来的模式说明。
+  const roundLeft=duel?(duel.round_left??0):null;
+  const roundTicking=roundLeft!==null&&roundLeft>0;
   $('count').textContent=players.filter(p=>p.team!==0).length+' / '+limit;
   $('stage-name').textContent=isDuel?'3v3 决斗':(modes[state.mode]?.[0]||'擂台');
-  $('clock').textContent=state.seconds===null?'—':formatSeconds(state.seconds);
-  $('timer-caption').textContent=isDuel?'回合制 · 先胜 4 回合':state.mode==='match'?(state.finished?'本轮已结束':'本轮剩余'):'课堂练习';
+  const clockNode=$('clock');
+  clockNode.textContent=roundTicking?formatSeconds(Math.ceil(roundLeft))
+    :(state.seconds===null?'—':formatSeconds(state.seconds));
+  clockNode.classList.toggle('duel-timer',roundTicking);
+  const timerBox=clockNode.closest('.timer');
+  if(timerBox)timerBox.classList.toggle('duel-timer',roundTicking);
+  $('timer-caption').textContent=roundTicking?'本回合剩余'
+    :isDuel?'回合制 · 先胜 4 回合':state.mode==='match'?(state.finished?'本轮已结束':'本轮剩余'):'课堂练习';
   // 教师台的乱斗面板：人数与倒计时跟着状态走，开局/结束都看这里
   const brawl=$('brawl-status');
   if(brawl){
@@ -284,9 +294,6 @@ function hud(){
     $('duel-blue').textContent=duel.wins?.['2']??0;
     const revive=own?duel.revives?.[String(own.id)]??0:0;
     $('duel-revive').textContent=revive>0?'复活 ×'+revive:'复活已用';
-    const left=duel.round_left??0;
-    const clock=$('duel-clock');
-    if(clock)clock.textContent=left>0?'⏱ '+Math.ceil(left)+'s':'';
   }else{
     $('duel-hud').hidden=true;
   }
