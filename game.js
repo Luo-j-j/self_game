@@ -28,7 +28,7 @@ const poses = new Map();
 let roles = [], stats = [], skills = [], teams = {}, players = [], state = null, reached = 0;
 let player = null, revision = 0, generation = 0, attackQueued = false, dashQueued = false, skillQueued = false, seq = 0;
 let limit = 30, failures = 0, lastRank = '', logRevision = '';
-let predicted = null, predictionAt = 0;
+let predicted = null, predictionAt = 0, lastServerPos = null;
 
 function image(path){
   const result = new Image();
@@ -108,7 +108,7 @@ function dropControls(){
 }
 function joinState(identity, resume=0){
   generation++;
-  predicted=null;predictionAt=0;
+  predicted=null;predictionAt=0;lastServerPos=null;
   player=identity;
   seq=resume;
   dropControls();
@@ -202,7 +202,7 @@ function accept(next){
   if(next.rev<revision){
     // 本机服务重启时版本会从头计数。跨回合较小跳动仍视为旧包。
     if(performance.now()-reached<2500)return;
-    poses.clear();
+    poses.clear();lastServerPos=null;
   }
   state=next; revision=next.rev; reached=performance.now();
   players=next.players.map(row=>{
@@ -212,17 +212,30 @@ function accept(next){
   if(player){
     const row=next.players.find(item=>item[0]===player.id);
     if(row&&predicted){
-      // 服务端快照滞后约半个 RTT，与本机预测天然有差；硬拉会造成「走几步退一步」。
-      // 改为限速收敛：每次快照最多挪 CORRECT_CAP 像素，且只在快照确实更正时收敛。
-      // 偏差被摊到多帧、每帧远小于一个移动步，肉眼不可见；重生/击退等大偏差才立即归位。
-      const dx=row[3]-predicted.x,dy=row[4]-predicted.y,distance=Math.hypot(dx,dy);
-      if(distance>700){predicted.x=row[3];predicted.y=row[4]}
-      else if(distance>0.5){
-        const CAP=4; // 每次快照最多校正 4px，避免任何一帧的可见倒退
-        const k=Math.min(1,CAP/distance);
-        predicted.x+=dx*k;predicted.y+=dy*k;
+      // 要区分两种完全不同的偏差，否则决斗里会「抽搐」并和别人「不同步」：
+      //  1) 网络滞后：预测自然领先权威位置，需慢速收敛（公网高 RTT 时尤其不能硬拉）。
+      //  2) 权威突变：击退/闪避/重生让服务端位置一帧内跳一大段，预测必须立即跟上，
+      //     否则本机画面被 CAP 拖着走十几帧，和别人看到的快照位置对不上。
+      // 判据看「服务端自己」两帧间跳了多远，而不是 predicted 与快照的差。
+      const sx=row[3],sy=row[4];
+      const serverJump=lastServerPos?Math.hypot(sx-lastServerPos.x,sy-lastServerPos.y):0;
+      // 服务端一帧（玩家输入轮询约 90ms）位移超过两倍移动步，只可能是击退/闪避/重生。
+      const stepRef=(stats[player.role]?.speed||270)*0.09*2;
+      const teleport=serverJump>Math.max(60,stepRef);
+      predicted.x=sx;predicted.y=sy; // 先对齐权威位置，下面再按情况回补预测领先量
+      lastServerPos={x:sx,y:sy};
+      if(!teleport){
+        // 纯网络滞后：把「预测本应领先的那一段」补回去，避免被快照拽住。
+        const [dx,dy]=formControls();
+        if(dx||dy){
+          const magnitude=Math.hypot(dx,dy);
+          const speed=(stats[player.role]?.speed||270)*(row[17]?1.4:1);
+          const lead=speed*0.09/magnitude;
+          predicted.x=Math.max(70,Math.min(1530,predicted.x+dx*lead));
+          predicted.y=Math.max(54,Math.min(762,predicted.y+dy*lead));
+        }
       }
-    }else if(row)predicted={x:row[3],y:row[4]};
+    }else if(row){predicted={x:row[3],y:row[4]};lastServerPos={x:row[3],y:row[4]}}
   }
   const keys=new Set();
   for(const p of players){

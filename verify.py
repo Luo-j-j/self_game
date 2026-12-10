@@ -2342,19 +2342,24 @@ class FrontendDuelChecks(unittest.TestCase):
         with open("launcher.js", encoding="utf-8") as handle:
             cls.launcher_source = handle.read()
 
-    def test_moving_prediction_not_dragged_by_lagging_snapshot(self):
-        """公网 RTT 高，服务端快照滞后；预测的收敛必须限速，避免画面坐标一帧倒退几十像素。"""
+    def test_snapshot_sync_distinguishes_teleport_from_lag(self):
+        """决斗里击退/闪避/重生是服务端位置的真实突变，预测必须立即跟上；
+        只有纯网络滞后才回补预测领先量。混为一谈会让本机画面被拖着走，造成抽搐和玩家间不同步。"""
         src = self.source
         accept = src[src.index("function accept(next){"):src.index("const keys=new Set();")]
-        # 快照校正必须限速（每次最多 CORRECT_CAP 像素），不能整段拉回
-        self.assertIn("const CAP=4;", accept)
-        self.assertIn("const k=Math.min(1,CAP/distance);", accept)
-        self.assertIn("predicted.x+=dx*k;predicted.y+=dy*k;", accept)
-        # 只有偏差大到只能是重生/击退时才立即归位；阈值要高，不能在正常滞后下误触发
-        self.assertIn("if(distance>700){predicted.x=row[3];predicted.y=row[4]}", accept)
-        # 旧逻辑：70px 硬跳 / 30% 整段拉回，必须已移除
-        self.assertNotIn("if(distance>70){predicted.x=row[3];predicted.y=row[4]}", accept)
-        self.assertNotIn("predicted.x+=dx*.3;predicted.y+=dy*.3", accept)
+        # 记录上一帧服务端权威坐标，用于判断「服务端自己」是否跳变
+        self.assertIn("lastServerPos", accept)
+        self.assertIn("serverJump=lastServerPos?Math.hypot(sx-lastServerPos.x,sy-lastServerPos.y):0", accept)
+        self.assertIn("const teleport=serverJump>", accept)
+        # 无条件先对齐权威位置，再按情况回补预测领先量
+        self.assertIn("predicted.x=sx;predicted.y=sy;", accept)
+        self.assertIn("if(!teleport){", accept)
+        self.assertIn("lastServerPos={x:sx,y:sy}", accept)
+        # 旧的 CAP=4 限速收敛（把突变也当滞后慢慢挪，是抽搐根源）必须移除
+        self.assertNotIn("const CAP=4;", accept)
+        self.assertNotIn("const k=Math.min(1,CAP/distance);", accept)
+        # 换人脸/服务重启时也要清空上一帧坐标，避免跨回合误判
+        self.assertIn("poses.clear();lastServerPos=null;", src)
 
     def test_leave_returns_to_lobby(self):
         """点「退出房间」要离场并回决斗大厅，不能停在 /play 的未加入表单上。"""
