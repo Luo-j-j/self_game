@@ -1602,7 +1602,7 @@ class CustomRoomChecks(unittest.TestCase):
         a,token,code=self._room(5)
         self._start(a,token,0)
         self.assertEqual(a.duel.match['config']['round_seconds'],180)
-        self.assertEqual(a.duel.match['config']['revives'],0)
+        self.assertEqual(a.duel.match['config']['revives'],1)
 
     def test_duel_round_timer_configurable_and_timeout(self):
         """每回合限时可设置；到时未按死人分胜负时按剩余总血量判胜，平局双方都不得分。"""
