@@ -708,10 +708,16 @@ $('btn-close-invites').onclick = () => setInviteSidebar(false);
 function renderInvites(invites) {
   const all = urlInvite ? [...invites, urlInvite] : [...invites];
   const requests = accountData?.requests || [];
-  const total = all.length + requests.length;
+  const onlineFriends = (accountData?.friends || []).filter(f => f.online);
+  // 侧边栏默认收起：把在线好友也计入把手角标，避免「好友在线却看不到人」。
+  const total = all.length + requests.length + onlineFriends.length;
   const count = $('invite-count');
   count.textContent = String(total);
   count.hidden = !total;
+  const handle = $('btn-toggle-invites');
+  if (handle) handle.title = total
+    ? `${all.length} 条邀请 · ${requests.length} 条好友申请 · ${onlineFriends.length} 位好友在线`
+    : '暂无邀请、好友申请或在线好友';
 
   // 收到的邀请统一放在侧边栏，接受时按 kind 进入队伍或房间。
   const box = $('sidebar-invites');
@@ -767,17 +773,16 @@ function renderInvites(invites) {
   }
 
   // 在线好友统一渲染到侧边栏。
-  const friends = (accountData?.friends || []).filter(f => f.online);
   const list = $('sidebar-friends');
   list.replaceChildren();
-  if (!friends.length) {
+  if (!onlineFriends.length) {
     const li = document.createElement('li');
     li.className = 'empty-hint';
     li.textContent = '暂无在线好友，好友上线后可直接邀请。';
     list.append(li);
     return;
   }
-  for (const f of friends) {
+  for (const f of onlineFriends) {
     const li = document.createElement('li');
     const dot = document.createElement('span');
     dot.className = 'dot online';

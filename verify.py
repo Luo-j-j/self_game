@@ -2909,6 +2909,10 @@ class FrontendDuelChecks(unittest.TestCase):
         self.assertIn("function setInviteSidebar(open)", home)
         self.assertIn("$('btn-toggle-invites').setAttribute('aria-expanded'", home)
         self.assertIn("const count = $('invite-count');", home)
+        # 侧边栏收起时也要提示在线好友，避免玩家以为好友列表与侧边栏不一致。
+        self.assertIn("const onlineFriends = (accountData?.friends || []).filter(f => f.online);", home)
+        self.assertIn("const total = all.length + requests.length + onlineFriends.length;", home)
+        self.assertIn("handle.title = total", home)
         self.assertIn("const box = $('sidebar-invites');", home)
         self.assertIn("const list = $('sidebar-friends');", home)
         self.assertIn("acceptInvite(inv, kind)", home)
