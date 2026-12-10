@@ -16,7 +16,7 @@ let spectatorPlayers = [];
 let spectatorPoses = new Map();
 let spectatorReached = 0;
 const ATOKEN_KEY = 'arena-atoken';
-const CFG_KEYS = ['rounds', 'win_rounds', 'revives', 'pick_seconds',
+const CFG_KEYS = ['rounds', 'win_rounds', 'revives', 'pick_seconds', 'round_seconds',
                   'hp', 'damage', 'speed', 'energy', 'bot_level'];
 
 function atoken() { return localStorage.getItem(ATOKEN_KEY) || ''; }

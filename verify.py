@@ -1585,6 +1585,53 @@ class CustomRoomChecks(unittest.TestCase):
         self.assertEqual(m['revives'][p.id],0)
         self.assertEqual(json.loads(a._payload)['duel']['rounds'],3)
 
+    def test_duel_round_timer_configurable_and_timeout(self):
+        """每回合限时可设置；到时未按死人分胜负时按剩余总血量判胜，平局双方都不得分。"""
+        cfg=dict(rounds=5,win_rounds=3,round_seconds=20,revives=0)
+        a,token,code=self._room(5,cfg)
+        self._start(a,token,0)
+        m=a.duel.match
+        self.assertEqual(m['config']['round_seconds'],20)
+        self.assertEqual(m['round_deadline'],20)
+        # 第一回合：让红队多留血，到时应该判红队赢
+        for t,p in a.duel_players.items():
+            if p.team==2: p.hp=10
+            else: p.hp=p.max_hp
+        a.step(20.1,.1)
+        self.assertEqual(a.duel.match['phase'],'round_break')
+        self.assertEqual(a.duel.match['wins'][1],1)
+        self.assertEqual(a.duel.match['wins'][2],0)
+        self.assertEqual(json.loads(a._payload)['duel']['round_left'],0)
+        # 第二回合：双方同血且时间刚到，平局不得分，但仍进入下一回合
+        a.step(23,.1)
+        self.assertEqual(a.duel.match['phase'],'fighting')
+        self.assertEqual(a.duel.match['round_deadline'],43)
+        for p in a.duel_players.values(): p.hp=p.max_hp
+        a.duel.match['round_deadline']=23.01
+        a.step(23.02,.01)
+        self.assertEqual(a.duel.match['wins'][1],1)
+        self.assertEqual(a.duel.match['wins'][2],0)
+        self.assertEqual(a.duel.match['round'],2)
+
+    def test_duel_round_timer_rejects_bad_values(self):
+        a,token,code=self._room(5)
+        with self.assertRaises(ValueError):
+            a.duel_action(token,'configure',0,config={'round_seconds':5})
+        with self.assertRaises(ValueError):
+            a.duel_action(token,'configure',0,config={'round_seconds':999})
+        with self.assertRaises(ValueError):
+            a.duel_action(token,'configure',0,config={'round_seconds':30.5})
+
+    def test_duel_round_left_visible_in_payload(self):
+        a,token,code=self._room(5,dict(round_seconds=60))
+        self._start(a,token,0)
+        a.step(5,.1)
+        left=json.loads(a._payload)['duel']['round_left']
+        self.assertEqual(left,55)
+        self.assertIn('round_left',open('game.js',encoding='utf-8').read())
+        self.assertIn('duel-clock',open('game.html',encoding='utf-8').read())
+        self.assertIn('cfg-round_seconds',open('home.html',encoding='utf-8').read())
+
     def test_bot_ai_moves_and_fights(self):
         a,token,code=self._room(5)
         self._start(a,token,0)

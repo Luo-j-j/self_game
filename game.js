@@ -28,7 +28,7 @@ const poses = new Map();
 let roles = [], stats = [], skills = [], teams = {}, players = [], state = null, reached = 0;
 let player = null, revision = 0, generation = 0, attackQueued = false, dashQueued = false, skillQueued = false, seq = 0;
 let limit = 30, failures = 0, lastRank = '', logRevision = '';
-let predicted = null, predictionAt = 0, lastServerPos = null;
+let predicted = null, predictionAt = 0, lastServerPos = null, serverAnchor = null;
 
 function image(path){
   const result = new Image();
@@ -108,7 +108,7 @@ function dropControls(){
 }
 function joinState(identity, resume=0){
   generation++;
-  predicted=null;predictionAt=0;lastServerPos=null;
+  predicted=null;predictionAt=0;lastServerPos=null;serverAnchor=null;
   player=identity;
   seq=resume;
   dropControls();
@@ -136,8 +136,16 @@ function predictPosition(now){
   const dt=Math.min(.06,Math.max(0,(now-predictionAt)/1000));
   predictionAt=now;
   const [dx,dy]=formControls();
-  if(!dx&&!dy)return;
   const movable=['move','combat','training','match','duel'].includes(state?.mode)&&!state.finished&&!own.stunned&&own.hp>0;
+  if(!dx&&!dy){
+    // 松键后向服务端权威位置缓慢收敛：每帧最多 2px，肉眼看不到回退。
+    if(movable&&serverAnchor&&predicted){
+      const ex=serverAnchor.x-predicted.x, ey=serverAnchor.y-predicted.y;
+      const dist=Math.hypot(ex,ey);
+      if(dist>0.5){const step=Math.min(2,dist*.12);predicted.x+=ex/dist*step;predicted.y+=ey/dist*step}
+    }
+    return;
+  }
   if(!movable)return;
   const magnitude=Math.hypot(dx,dy);
   const speed=(stats[own.role]?.speed||300)*(own.boosted?1.4:1);
@@ -202,7 +210,7 @@ function accept(next){
   if(next.rev<revision){
     // 本机服务重启时版本会从头计数。跨回合较小跳动仍视为旧包。
     if(performance.now()-reached<2500)return;
-    poses.clear();lastServerPos=null;
+    poses.clear();lastServerPos=null;serverAnchor=null;
   }
   state=next; revision=next.rev; reached=performance.now();
   players=next.players.map(row=>{
@@ -221,21 +229,17 @@ function accept(next){
       const serverJump=lastServerPos?Math.hypot(sx-lastServerPos.x,sy-lastServerPos.y):0;
       // 服务端一帧（玩家输入轮询约 90ms）位移超过两倍移动步，只可能是击退/闪避/重生。
       const stepRef=(stats[player.role]?.speed||270)*0.09*2;
-      const teleport=serverJump>Math.max(60,stepRef);
-      predicted.x=sx;predicted.y=sy; // 先对齐权威位置，下面再按情况回补预测领先量
-      lastServerPos={x:sx,y:sy};
+      const idle=!formControls().some(Boolean);
+      // 松键时服务端还在移动，也只可能是击退/重生/闪避，必须立即对齐。
+      const teleport=serverJump>Math.max(60,stepRef)||(idle&&serverJump>15);
+      if(teleport){predicted.x=sx;predicted.y=sy;serverAnchor=null}
       if(!teleport){
-        // 纯网络滞后：把「预测本应领先的那一段」补回去，避免被快照拽住。
-        const [dx,dy]=formControls();
-        if(dx||dy){
-          const magnitude=Math.hypot(dx,dy);
-          const speed=(stats[player.role]?.speed||270)*(row[17]?1.4:1);
-          const lead=speed*0.09/magnitude;
-          predicted.x=Math.max(70,Math.min(1530,predicted.x+dx*lead));
-          predicted.y=Math.max(54,Math.min(762,predicted.y+dy*lead));
-        }
+        // 纯网络滞后：只记下权威位置，移动交给本机逐帧推进，绝不被快照拽回；
+        // 松键后由 predictPosition 每帧最多 2px 平滑收敛到这个位置。
+        serverAnchor={x:sx,y:sy};
       }
-    }else if(row){predicted={x:row[3],y:row[4]};lastServerPos={x:row[3],y:row[4]}}
+      lastServerPos={x:sx,y:sy};
+    }else if(row){predicted={x:row[3],y:row[4]};lastServerPos={x:row[3],y:row[4]};serverAnchor={x:row[3],y:row[4]}}
   }
   const keys=new Set();
   for(const p of players){
@@ -280,6 +284,9 @@ function hud(){
     $('duel-blue').textContent=duel.wins?.['2']??0;
     const revive=own?duel.revives?.[String(own.id)]??0:0;
     $('duel-revive').textContent=revive>0?'复活 ×'+revive:'复活已用';
+    const left=duel.round_left??0;
+    const clock=$('duel-clock');
+    if(clock)clock.textContent=left>0?'⏱ '+Math.ceil(left)+'s':'';
   }else{
     $('duel-hud').hidden=true;
   }

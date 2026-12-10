@@ -4,7 +4,7 @@ import json, math, random, secrets, threading, time
 from config import (WIDTH, HEIGHT, MAX_PLAYERS, TEAM_CAPACITY, TEAMS, ROLES, MODE_LABELS,
     MATCH_SECONDS, PLAYER_TIMEOUT, SKILL_ENERGY_MAX, SKILL_GAIN_PER_SEC, ROLE_STATS,
     TRAINING_DEFAULTS, DUEL_TOTAL, DUEL_SPAWNS, DUEL_REVIVES_PER_ROUND, DUEL_REVIVE_DELAY,
-    DUEL_ROUNDS, DUEL_WIN_ROUNDS, DUEL_ROUND_BREAK, DUEL_TEAM_NAMES,
+    DUEL_ROUNDS, DUEL_WIN_ROUNDS, DUEL_ROUND_BREAK, DUEL_ROUND_SECONDS, DUEL_TEAM_NAMES,
     DUEL_ROOM_DEFAULTS, DUEL_BOT_LEVELS)
 from player import Player
 from rules.combat import strike
@@ -297,7 +297,9 @@ class Arena:
         m["round"] += 1
         m["phase"] = "fighting"
         m["down"].clear()
-        revives = (m.get("config") or DUEL_ROOM_DEFAULTS).get("revives", DUEL_REVIVES_PER_ROUND)
+        round_cfg = m.get("config") or DUEL_ROOM_DEFAULTS
+        m["round_deadline"] = now + round_cfg.get("round_seconds", DUEL_ROUND_SECONDS)
+        revives = round_cfg.get("revives", DUEL_REVIVES_PER_ROUND)
         side_index = {1: 0, 2: 0}
         for token, p in list(self.duel_players.items()):
             side = p.team
@@ -485,20 +487,31 @@ class Arena:
                 m["revives"][p.id] = 0
                 m["down"].pop(p.id, None)
                 self.duel_respawn(p, now)
-        # 回合胜负：一方全员倒地且都无法复活。
+        # 回合胜负：一方全员倒地，或限时到点仍未分出胜负。
+        # 超时按剩余血量比例判胜；比例相同算平局（双方都不得分），但同样占用一个回合，
+        # 避免双方靠站着不动无限僵持。
         red_alive = self.duel_team_can_fight(1)
         blue_alive = self.duel_team_can_fight(2)
-        if not red_alive or not blue_alive:
-            winner = 2 if not red_alive else 1
-            m["wins"][winner] = m["wins"].get(winner, 0) + 1
+        timed_out = bool(m.get("round_deadline")) and now >= m["round_deadline"]
+        if not red_alive or not blue_alive or timed_out:
+            if not red_alive or not blue_alive:
+                winner = 2 if not red_alive else 1
+            else:
+                # 按血量比例（而非绝对值）比较：两队角色构成不同，max_hp 总和天然不等。
+                hp_of = lambda team: sum(p.hp / p.max_hp for p in players if p.team == team)
+                red_hp, blue_hp = hp_of(1), hp_of(2)
+                winner = 1 if red_hp > blue_hp else 2 if blue_hp > red_hp else 0
+            if winner:
+                m["wins"][winner] = m["wins"].get(winner, 0) + 1
             self.event("duel_round_end", round=m["round"], winner=winner)
-            if (m["wins"][winner] >= cfg.get("win_rounds", DUEL_WIN_ROUNDS)
+            top_team = max((1, 2), key=lambda team: m["wins"].get(team, 0))
+            if (m["wins"].get(top_team, 0) >= cfg.get("win_rounds", DUEL_WIN_ROUNDS)
                     or m["round"] >= cfg.get("rounds", DUEL_ROUNDS)):
                 m["phase"] = "over"
-                m["winner"] = winner
+                m["winner"] = top_team
                 d.phase = "over"
                 self.finished = True
-                self.event("duel_over", winner=winner)
+                self.event("duel_over", winner=top_team)
             else:
                 m["phase"] = "round_break"
                 m["break_until"] = now + DUEL_ROUND_BREAK
@@ -747,6 +760,8 @@ class Arena:
                 "winner": m.get("winner"),
                 "battle_phase": m.get("phase", ""),
                 "pick_deadline": round(max(0, m.get("pick_deadline", 0) - now), 1),
+                "round_left": round(max(0, m.get("round_deadline", 0) - now), 1)
+                              if m.get("phase") == "fighting" else 0,
                 "revives": {str(pid): left for pid, left in m.get("revives", {}).items()},
                 "pick_count": len(m.get("picks", {})),
             }

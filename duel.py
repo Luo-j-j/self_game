@@ -267,7 +267,8 @@ class DuelState:
         if not isinstance(patch, dict):
             raise ValueError("规则参数格式无效。")
         numbers = {"rounds": (3, 15), "win_rounds": (2, 8), "revives": (0, 3),
-                   "pick_seconds": (10, 180), "hp": (.5, 3), "damage": (.3, 3),
+                   "pick_seconds": (10, 180), "round_seconds": (15, 300),
+                   "hp": (.5, 3), "damage": (.3, 3),
                    "speed": (.5, 2), "energy": (.3, 3)}
         config = room["config"]
         for key, value in patch.items():
@@ -275,7 +276,7 @@ class DuelState:
                 low, high = numbers[key]
                 if type(value) not in (int, float) or not low <= value <= high:
                     raise ValueError("规则参数 " + key + " 超出范围。")
-                if key in {"rounds", "win_rounds", "revives", "pick_seconds"} and type(value) is not int:
+                if key in {"rounds", "win_rounds", "revives", "pick_seconds", "round_seconds"} and type(value) is not int:
                     raise ValueError("规则参数 " + key + " 必须是整数。")
                 config[key] = value
             elif key == "bot_level":
