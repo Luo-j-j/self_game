@@ -488,8 +488,9 @@ class Arena:
                 m["down"].pop(p.id, None)
                 self.duel_respawn(p, now)
         # 回合胜负：一方全员倒地，或限时到点仍未分出胜负。
-        # 超时按剩余血量比例判胜；比例相同算平局（双方都不得分），但同样占用一个回合，
-        # 避免双方靠站着不动无限僵持。
+        # 超时判胜顺序：先看复活机会——只有一方还有复活次数时直接判该方胜；
+        # 双方都有或都没有复活次数，才按剩余血量比例判胜（比例相同算平局，
+        # 双方都不得分但占用一个回合，避免靠站着不动无限僵持）。
         red_alive = self.duel_team_can_fight(1)
         blue_alive = self.duel_team_can_fight(2)
         timed_out = bool(m.get("round_deadline")) and now >= m["round_deadline"]
@@ -497,10 +498,19 @@ class Arena:
             if not red_alive or not blue_alive:
                 winner = 2 if not red_alive else 1
             else:
-                # 按血量比例（而非绝对值）比较：两队角色构成不同，max_hp 总和天然不等。
-                hp_of = lambda team: sum(p.hp / p.max_hp for p in players if p.team == team)
-                red_hp, blue_hp = hp_of(1), hp_of(2)
-                winner = 1 if red_hp > blue_hp else 2 if blue_hp > red_hp else 0
+                revives_of = lambda team: sum(m["revives"].get(p.id, 0) for p in players if p.team == team)
+                red_revives, blue_revives = revives_of(1), revives_of(2)
+                if bool(red_revives) != bool(blue_revives):
+                    # 有复活机会的一方赢；这是时间到时的第一判据。
+                    winner = 1 if red_revives else 2
+                else:
+                    # 按血量比例（而非绝对值）比较：两队角色构成不同，max_hp 总和天然不等。
+                    hp_of = lambda team: sum(p.hp / p.max_hp for p in players if p.team == team)
+                    red_hp, blue_hp = hp_of(1), hp_of(2)
+                    winner = 1 if red_hp > blue_hp else 2 if blue_hp > red_hp else 0
+                if timed_out:
+                    self.event("duel_round_timeout", round=m["round"], winner=winner,
+                               red_revives=red_revives, blue_revives=blue_revives)
             if winner:
                 m["wins"][winner] = m["wins"].get(winner, 0) + 1
             self.event("duel_round_end", round=m["round"], winner=winner)

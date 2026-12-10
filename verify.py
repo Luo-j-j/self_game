@@ -1615,6 +1615,34 @@ class CustomRoomChecks(unittest.TestCase):
         self.assertEqual(a.duel.match['wins'][2],0)
         self.assertEqual(a.duel.match['round'],2)
 
+    def test_duel_timeout_revive_priority_before_hp(self):
+        """时间到时只有一方还有复活次数 -> 有复活的一方直接赢，不看血量。"""
+        a,token,code=self._room(5,dict(round_seconds=20,revives=1))
+        self._start(a,token,0)
+        m=a.duel.match
+        for p in a.duel_players.values():
+            p.hp=p.max_hp
+            m['revives'][p.id]=1 if p.team==2 else 0
+        m['round_deadline']=20.01
+        a.step(20.02,.01)
+        self.assertEqual(m['phase'],'round_break')
+        self.assertEqual(m['wins'][2],1)
+        self.assertEqual(m['wins'][1],0)
+
+    def test_duel_timeout_both_revive_then_hp(self):
+        """双方都有复活次数时，仍按剩余血量比例判胜。"""
+        a,token,code=self._room(5,dict(round_seconds=20,revives=1))
+        self._start(a,token,0)
+        m=a.duel.match
+        for p in a.duel_players.values():
+            m['revives'][p.id]=1
+            p.hp=10 if p.team==2 else p.max_hp
+        m['round_deadline']=20.01
+        a.step(20.02,.01)
+        self.assertEqual(m['phase'],'round_break')
+        self.assertEqual(m['wins'][1],1)
+        self.assertEqual(m['wins'][2],0)
+
     def test_duel_round_timer_rejects_bad_values(self):
         a,token,code=self._room(5)
         with self.assertRaises(ValueError):
