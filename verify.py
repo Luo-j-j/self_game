@@ -1585,6 +1585,15 @@ class CustomRoomChecks(unittest.TestCase):
         self.assertEqual(m['revives'][p.id],0)
         self.assertEqual(json.loads(a._payload)['duel']['rounds'],3)
 
+    def test_duel_round_default_is_three_minutes(self):
+        """默认每回合时长为 3 分钟，新建房间和接口下发的默认值一致。"""
+        from config import DUEL_ROOM_DEFAULTS, DUEL_ROUND_SECONDS
+        self.assertEqual(DUEL_ROUND_SECONDS,180)
+        self.assertEqual(DUEL_ROOM_DEFAULTS['round_seconds'],180)
+        a,token,code=self._room(5)
+        self._start(a,token,0)
+        self.assertEqual(a.duel.match['config']['round_seconds'],180)
+
     def test_duel_round_timer_configurable_and_timeout(self):
         """每回合限时可设置；到时未按死人分胜负时按剩余总血量判胜，平局双方都不得分。"""
         cfg=dict(rounds=5,win_rounds=3,round_seconds=20,revives=0)
