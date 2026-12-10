@@ -24,7 +24,7 @@ DUEL_TOTAL = DUEL_TEAM_SIZE * 2
 DUEL_MIN_SEATS = 2
 DUEL_ROUNDS = 7               # 总回合数
 DUEL_WIN_ROUNDS = 4           # 先赢 4 回合获胜
-DUEL_REVIVES_PER_ROUND = 1    # 每回合每人复活机会
+DUEL_REVIVES_PER_ROUND = 0    # 每回合每人复活机会
 DUEL_REVIVE_DELAY = 1.5       # 复活等待秒数
 DUEL_PICK_SECONDS = 60        # 选角超时秒数
 DUEL_ROUND_BREAK = 2.5        # 回合间展示秒数
@@ -33,7 +33,7 @@ DUEL_LOBBY_TIMEOUT = 20.0     # 大厅玩家离线超时
 DUEL_SQUAD_CODE_LEN = 4       # 组队邀请码长度
 DUEL_ROOM_CODE_LEN = 6        # 自定义房间邀请码长度
 # 自定义房间默认值：房主可在线调整，开局时写入 match.config。
-DUEL_ROOM_DEFAULTS = dict(rounds=7, win_rounds=4, revives=1, pick_seconds=60,
+DUEL_ROOM_DEFAULTS = dict(rounds=7, win_rounds=4, revives=0, pick_seconds=60,
                           round_seconds=180,
                           hp=1.0, damage=1.0, speed=1.0, energy=1.0,
                           bot_level="normal")

@@ -1385,6 +1385,9 @@ class DuelChecks(unittest.TestCase):
         from skills.common import apply_damage
         a,tokens=self._setup()
         m=self._start(a,tokens)
+        # 这些用例专门验证复活流程，显式保留 1 次复活（全局默认已改为 0）。
+        m['config']['revives']=1
+        for p in a.duel_players.values(): m['revives'][p.id]=1
         reds=[p for p in a.duel_players.values() if p.team==1]
         atk=[p for p in a.duel_players.values() if p.team==2][0]
         victim=reds[0]
@@ -1403,6 +1406,9 @@ class DuelChecks(unittest.TestCase):
         from skills.common import apply_damage
         a,tokens=self._setup()
         m=self._start(a,tokens)
+        # 这些用例专门验证复活流程，显式保留 1 次复活（全局默认已改为 0）。
+        m['config']['revives']=1
+        for p in a.duel_players.values(): m['revives'][p.id]=1
         reds=[p for p in a.duel_players.values() if p.team==1]
         atk=[p for p in a.duel_players.values() if p.team==2][0]
         # 第一次全灭：应复活、不判回合
@@ -1421,6 +1427,9 @@ class DuelChecks(unittest.TestCase):
         from skills.common import apply_damage
         a,tokens=self._setup()
         m=self._start(a,tokens)
+        # 这些用例专门验证复活流程，显式保留 1 次复活（全局默认已改为 0）。
+        m['config']['revives']=1
+        for p in a.duel_players.values(): m['revives'][p.id]=1
         reds=[p for p in a.duel_players.values() if p.team==1]
         atk=[p for p in a.duel_players.values() if p.team==2][0]
         atk.energy=70
@@ -1593,6 +1602,7 @@ class CustomRoomChecks(unittest.TestCase):
         a,token,code=self._room(5)
         self._start(a,token,0)
         self.assertEqual(a.duel.match['config']['round_seconds'],180)
+        self.assertEqual(a.duel.match['config']['revives'],0)
 
     def test_duel_round_timer_configurable_and_timeout(self):
         """每回合限时可设置；到时未按死人分胜负时按剩余总血量判胜，平局双方都不得分。"""
@@ -2219,6 +2229,13 @@ class AccountFlowChecks(unittest.TestCase):
         t2, _ = hub.duel_join("在线乙", now, uid=b)
         self.assertIn(a, hub.online_uids(now))
         self.assertIn(b, hub.online_uids(now))
+        # 只登录账号（未进入决斗大厅）也算在线；退出登录后立即不再在线。
+        c, regtoken = store.register("临时在线", "secret9")
+        c, ctoken = store.login("临时在线", "secret9")
+        self.assertIn(c, hub.online_uids(now))
+        store.logout(regtoken)
+        store.logout(ctoken)
+        self.assertNotIn(c, hub.online_uids(now))
         # 模拟一局结束：红方胜。
         match = {"red": [t1], "blue": [t2], "wins": {1: 4, 2: 1},
                  "winner": 1, "config": {"rounds": 7}, "picks": {t1: 0, t2: 1},

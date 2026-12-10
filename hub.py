@@ -54,9 +54,9 @@ class MultiArena:
         return token, pid
 
     def online_uids(self, now=None):
-        """在线 = 有活跃大厅席位且心跳未超时；战斗中通过 token 映射回大厅成员。"""
+        """在线 = 有有效登录会话；大厅席位仍并进来，兼容刚进场尚未刷新账号的状态。"""
         now = time.monotonic() if now is None else now
-        result = set()
+        result = set(self.accounts.online_uids())
         for token, member in self.lobby.duel.lobby.items():
             if not member.uid or member.bot:
                 continue

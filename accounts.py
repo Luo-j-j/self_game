@@ -147,6 +147,14 @@ class AccountStore:
             session = self.sessions.get(token)
             return session["uid"] if session and session["expires"] > time.time() else None
 
+    def online_uids(self):
+        """在线 = 有有效登录会话；登录即在线，不必等进入决斗大厅。"""
+        with self.lock:
+            now = time.time()
+            self._prune()
+            return {session["uid"] for session in self.sessions.values()
+                    if session.get("expires", 0) > now and session.get("uid") in self.users}
+
     def logout(self, token):
         with self.lock:
             self.sessions.pop(token, None)
