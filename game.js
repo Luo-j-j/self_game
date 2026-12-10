@@ -136,7 +136,10 @@ function predictPosition(now){
   const dt=Math.min(.06,Math.max(0,(now-predictionAt)/1000));
   predictionAt=now;
   const [dx,dy]=formControls();
-  const movable=['move','combat','training','match','duel'].includes(state?.mode)&&!state.finished&&!own.stunned&&own.hp>0;
+  // 决斗回合间歇/结算时服务端不接受移动，本机也必须停手，否则会先自己飘走、
+  // 新回合再被瞬时传回出生点，看起来就是「回合胜利时抽搐」。
+  const duelFighting=!state?.duel||state.duel.battle_phase==='fighting';
+  const movable=['move','combat','training','match','duel'].includes(state?.mode)&&duelFighting&&!state.finished&&!own.stunned&&own.hp>0;
   if(!dx&&!dy){
     // 松键后向服务端权威位置缓慢收敛：每帧最多 2px，肉眼看不到回退。
     if(movable&&serverAnchor&&predicted){
@@ -230,8 +233,10 @@ function accept(next){
       // 服务端一帧（玩家输入轮询约 90ms）位移超过两倍移动步，只可能是击退/闪避/重生。
       const stepRef=(stats[player.role]?.speed||270)*0.09*2;
       const idle=!formControls().some(Boolean);
+      // 回合间歇/结算阶段服务端位置才是权威，直接对齐，绝不让本机预测继续漂移。
+      const phaseFreeze=!!next.duel&&next.duel.battle_phase!=='fighting';
       // 松键时服务端还在移动，也只可能是击退/重生/闪避，必须立即对齐。
-      const teleport=serverJump>Math.max(60,stepRef)||(idle&&serverJump>15);
+      const teleport=phaseFreeze||serverJump>Math.max(60,stepRef)||(idle&&serverJump>15);
       if(teleport){predicted.x=sx;predicted.y=sy;serverAnchor=null}
       if(!teleport){
         // 纯网络滞后：只记下权威位置，移动交给本机逐帧推进，绝不被快照拽回；

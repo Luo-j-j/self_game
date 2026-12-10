@@ -1601,7 +1601,9 @@ class CustomRoomChecks(unittest.TestCase):
         self.assertEqual(a.duel.match['phase'],'round_break')
         self.assertEqual(a.duel.match['wins'][1],1)
         self.assertEqual(a.duel.match['wins'][2],0)
-        self.assertEqual(json.loads(a._payload)['duel']['round_left'],0)
+        payload=json.loads(a._payload)
+        self.assertEqual(payload['duel']['round_left'],0)
+        self.assertEqual(payload['duel']['battle_phase'],'round_break')
         # 第二回合：双方同血且时间刚到，平局不得分，但仍进入下一回合
         a.step(23,.1)
         self.assertEqual(a.duel.match['phase'],'fighting')
@@ -1634,6 +1636,9 @@ class CustomRoomChecks(unittest.TestCase):
         self.assertIn("const roundLeft=duel?(duel.round_left??0):null;",js)
         self.assertIn("clockNode.textContent=roundTicking?formatSeconds(Math.ceil(roundLeft))",js)
         self.assertIn("timer-caption').textContent=roundTicking?'本回合剩余'",js)
+        # 回合胜负阶段冻结本机预测，避免胜利瞬间仍可移动、下一回合被拉回出生点的抽搐。
+        self.assertIn("const duelFighting=!state?.duel||state.duel.battle_phase==='fighting';",js)
+        self.assertIn("const phaseFreeze=!!next.duel&&next.duel.battle_phase!=='fighting';",js)
         self.assertNotIn('duel-clock',open('game.html',encoding='utf-8').read())
         self.assertIn('cfg-round_seconds',open('home.html',encoding='utf-8').read())
 
@@ -2402,7 +2407,8 @@ class FrontendDuelChecks(unittest.TestCase):
         # 记录上一帧服务端权威坐标，用于判断「服务端自己」是否跳变
         self.assertIn("lastServerPos", accept)
         self.assertIn("serverJump=lastServerPos?Math.hypot(sx-lastServerPos.x,sy-lastServerPos.y):0", accept)
-        self.assertIn("const teleport=serverJump>", accept)
+        self.assertIn("const teleport=phaseFreeze||serverJump>", accept)
+        self.assertIn("phaseFreeze=!!next.duel&&next.duel.battle_phase!=='fighting'", accept)
         # 无条件先对齐权威位置，再按情况回补预测领先量
         self.assertIn("predicted.x=sx;predicted.y=sy;", accept)
         self.assertIn("if(!teleport){", accept)
